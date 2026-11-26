@@ -1,9 +1,40 @@
-import { expect, it } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
 import { catalogEvents, loadEvent } from "../src/common/data/eventLibrary.js";
 import { WAVES_ARRIVAL_PAUSE_SECONDS, WAVES_PLAYBACK_RATE } from "../src/SeismologyLabConstants.js";
 import { frontRadiusKm, WavesModel } from "../src/waves/model/WavesModel.js";
 
-await Promise.all(catalogEvents().map(loadEvent));
+beforeAll(async () => {
+  const events = catalogEvents();
+  await Promise.all([loadEvent(events[0]!), loadEvent(events.at(-1)!)]);
+});
+
+it("waits for uncached seismograms before transport can advance or announce arrivals", async () => {
+  const model = new WavesModel();
+  const event = model.events[2]!;
+  const firstArrival = Math.min(...event.stations.map(({ pTheoSeconds }) => pTheoSeconds));
+  const arrival = vi.fn();
+  model.arrivalEmitter.addListener(arrival);
+  model.eventProperty.value = event;
+  expect(model.eventDataProperty.value).toBeNull();
+  expect(model.loadingProperty.value).toBe(true);
+
+  model.restart();
+  expect(model.timer.isPlayingProperty.value).toBe(false);
+  model.stepForward();
+  model.timer.isPlayingProperty.value = true;
+  model.step(firstArrival / WAVES_PLAYBACK_RATE[event.kind] + 1);
+  expect(model.timer.timeProperty.value).toBe(0);
+  expect(arrival).not.toHaveBeenCalled();
+  model.timer.isPlayingProperty.value = false;
+
+  await loadEvent(event);
+  expect(model.eventDataProperty.value?.key).toBe(event.key);
+  model.restart();
+  model.step(firstArrival / WAVES_PLAYBACK_RATE[event.kind] + 1);
+  expect(model.timer.timeProperty.value).toBe(firstArrival);
+  expect(arrival).toHaveBeenCalledWith("p", expect.any(Number));
+  model.dispose();
+});
 
 /** Plays at 60 frames per second until `done` or a frame budget runs out. */
 function play(model: WavesModel, done: () => boolean, maxFrames = 20_000): number {

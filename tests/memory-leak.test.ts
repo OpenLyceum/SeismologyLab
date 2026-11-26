@@ -17,6 +17,7 @@ import { NumberProperty, Property } from "scenerystack/axon";
 import { ChartTransform } from "scenerystack/bamboo";
 import { Range } from "scenerystack/dot";
 import { Tandem } from "scenerystack/tandem";
+import { it } from "vitest";
 import { catalogEvents, loadEvent } from "../src/common/data/eventLibrary.js";
 import { RegionalDistanceModel } from "../src/common/model/DistanceModel.js";
 import { SeismologyLabModel } from "../src/common/model/SeismologyLabModel.js";
@@ -25,11 +26,12 @@ import { TimeModel } from "../src/common/TimeModel.js";
 import { PickMarkerNode } from "../src/common/view/PickMarkerNode.js";
 import { SeismogramRowNode } from "../src/common/view/SeismogramRowNode.js";
 import { GlobalModel } from "../src/global/model/GlobalModel.js";
+import { StringManager } from "../src/i18n/StringManager.js";
 import { RegionalModel } from "../src/regional/model/RegionalModel.js";
 import SeismologyLabColors from "../src/SeismologyLabColors.js";
 import { WavesModel } from "../src/waves/model/WavesModel.js";
 import { ArrivalTraceRowNode } from "../src/waves/view/ArrivalTraceStackNode.js";
-import { describeDisposalLeaks } from "./helpers/memoryLeak.js";
+import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryLeak.js";
 
 // Waveforms load lazily in the app; load them all up front so models rebuild synchronously.
 const EVENTS = await Promise.all(catalogEvents().map(loadEvent));
@@ -48,6 +50,18 @@ const firstStation = EVENTS[0]?.stations[0];
 const windowProperty = new Property(new Range(0, 100));
 const labelProperty = new Property("P");
 const replayTimeProperty = new NumberProperty(30);
+const createReplayRow = () => {
+  if (!firstStation) {
+    throw new Error("expected bundled stations");
+  }
+  return new ArrivalTraceRowNode(
+    firstStation,
+    false,
+    new Range(-20, 160),
+    replayTimeProperty,
+    SeismologyLabColors.traceColorProperty,
+  );
+};
 
 describeDisposalLeaks([
   { name: "RegionalModel", create: () => new RegionalModel() },
@@ -93,18 +107,15 @@ describeDisposalLeaks([
   { name: "TimeModel", create: () => new TimeModel() },
   {
     name: "ArrivalTraceRowNode",
-    create: () => {
-      if (!firstStation) {
-        throw new Error("expected bundled stations");
-      }
-      return new ArrivalTraceRowNode(
-        firstStation,
-        false,
-        new Range(-20, 160),
-        replayTimeProperty,
-        SeismologyLabColors.traceColorProperty,
-      );
-    },
+    create: createReplayRow,
     keepAlive: () => [replayTimeProperty],
   },
 ]);
+
+it("unlinks discarded Waves row labels from the shared localization properties", async () => {
+  const strings = StringManager.getInstance().getViewStrings();
+  await expectNoListenerGrowth(
+    [strings.pMarkerStringProperty, strings.sMarkerStringProperty, strings.waves.sMinusPGapStringProperty],
+    () => createReplayRow().dispose(),
+  );
+});

@@ -6,8 +6,9 @@
  * the catalog location and how well the student's own circles agree with it.
  */
 import { DerivedProperty } from "scenerystack/axon";
-import { HBox, type Node, RichText, Text, VBox } from "scenerystack/scenery";
+import { HBox, RichText, Text, VBox } from "scenerystack/scenery";
 import { RectangularPushButton } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../../i18n/StringManager.js";
 import SeismologyLabColors from "../../SeismologyLabColors.js";
 import { greatCircleKm } from "../model/geodesy.js";
@@ -24,18 +25,6 @@ export class CheckPanel extends SeismologyLabPanel {
   public constructor(model: SeismologyLabModel, width: number) {
     const strings = StringManager.getInstance().getViewStrings();
     const contentWidth = width - 24;
-
-    const button = (label: typeof strings.checkStringProperty, listener: () => void) =>
-      new RectangularPushButton({
-        ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
-        content: new Text(label, { font: LABEL_FONT, fill: LIGHT_SURFACE_TEXT_FILL, maxWidth: contentWidth / 2 - 20 }),
-        listener,
-      });
-    const checkButton = button(strings.checkStringProperty, () => model.check());
-    const revealButton = button(strings.revealStringProperty, () => model.reveal());
-    model.canCheckProperty.link((canCheck) => {
-      checkButton.enabled = canCheck;
-    });
 
     const feedbackProperty = new DerivedProperty(
       [
@@ -57,6 +46,8 @@ export class CheckPanel extends SeismologyLabPanel {
       },
     );
     const feedback = new RichText(feedbackProperty, {
+      tagName: "p",
+      innerContent: feedbackProperty,
       font: SMALL_FONT,
       fill: SeismologyLabColors.textColorProperty,
       lineWrap: contentWidth,
@@ -88,10 +79,32 @@ export class CheckPanel extends SeismologyLabPanel {
         return lines.join("<br>");
       },
     );
+    const accessibleAnswerProperty = new DerivedProperty([answerProperty], (markup) => markup.replaceAll("<br>", " "));
     const answer = new RichText(answerProperty, {
+      // Keep a PDOM element even while the regional answer is empty.
+      tagName: "p",
+      innerContent: accessibleAnswerProperty,
       font: SMALL_FONT,
       fill: SeismologyLabColors.mutedTextColorProperty,
       lineWrap: contentWidth,
+    });
+
+    const button = (
+      label: typeof strings.checkStringProperty,
+      listener: () => void,
+      response: typeof feedbackProperty,
+    ) =>
+      new RectangularPushButton({
+        ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
+        content: new Text(label, { font: LABEL_FONT, fill: LIGHT_SURFACE_TEXT_FILL, maxWidth: contentWidth / 2 - 20 }),
+        accessibleName: label,
+        accessibleContextResponse: new Utterance({ alert: response }),
+        listener,
+      });
+    const checkButton = button(strings.checkStringProperty, () => model.check(), feedbackProperty);
+    const revealButton = button(strings.revealStringProperty, () => model.reveal(), accessibleAnswerProperty);
+    model.canCheckProperty.link((canCheck) => {
+      checkButton.enabled = canCheck;
     });
 
     const content = new VBox({
@@ -99,12 +112,13 @@ export class CheckPanel extends SeismologyLabPanel {
       spacing: 8,
       children: [new HBox({ spacing: 10, children: [checkButton, revealButton] }), feedback, answer],
     });
-    super(content, { minWidth: width, maxWidth: width, isDisposable: false });
+    super(content, {
+      minWidth: width,
+      maxWidth: width,
+      isDisposable: false,
+      pdomOrder: [checkButton, revealButton, feedback, answer],
+    });
     this.checkButton = checkButton;
     this.revealButton = revealButton;
-  }
-
-  public get interactiveNodes(): Node[] {
-    return [this.checkButton, this.revealButton];
   }
 }

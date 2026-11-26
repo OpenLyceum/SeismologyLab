@@ -62,6 +62,11 @@ export class WavesScreenView extends ScreenView {
     chart.top = map.bottom + 6;
 
     // ── Bottom bar: time controls, clock, replay, reset ───────────────────────
+    const waveformsReadyProperty = new DerivedProperty([model.eventDataProperty], (event) => event !== null);
+    const stepEnabledProperty = new DerivedProperty(
+      [waveformsReadyProperty, model.timer.isPlayingProperty],
+      (ready, playing) => ready && !playing,
+    );
     const timeControl = new TimeControlNode(model.timer.isPlayingProperty, {
       ...TIME_CONTROL_SPEED_RADIO_OPTIONS,
       timeSpeedProperty: model.timer.timeSpeedProperty,
@@ -69,8 +74,13 @@ export class WavesScreenView extends ScreenView {
       flowBoxSpacing: 18,
       playPauseStepButtonOptions: {
         ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
+        playPauseButtonOptions: {
+          ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS.playPauseButtonOptions,
+          enabledProperty: waveformsReadyProperty,
+        },
         stepForwardButtonOptions: {
           ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS.stepForwardButtonOptions,
+          enabledProperty: stepEnabledProperty,
           listener: () => model.stepForward(),
         },
       },
@@ -94,6 +104,8 @@ export class WavesScreenView extends ScreenView {
         fill: LIGHT_SURFACE_TEXT_FILL,
         maxWidth: 120,
       }),
+      accessibleName: waveStrings.restartStringProperty,
+      enabledProperty: waveformsReadyProperty,
       listener: () => model.restart(),
     });
     const bottomBar = new HBox({ spacing: 22, children: [timeControl, clock, replayButton] });

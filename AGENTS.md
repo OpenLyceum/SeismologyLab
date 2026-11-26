@@ -59,4 +59,4 @@ Physics, data provenance and non-claims are in [`doc/model.md`](doc/model.md). A
 
 ## Compliance carve-outs
 
-None.
+- **Template drift:** Biome sorts `build-data` with the shared build commands in the `scripts` section.

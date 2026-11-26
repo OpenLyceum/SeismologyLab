@@ -143,7 +143,7 @@ export class WavesModel implements TModel {
   }
 
   public step(dt: number): void {
-    if (!(this.timer.isPlayingProperty.value && Number.isFinite(dt)) || dt <= 0) {
+    if (!(this.eventDataProperty.value && this.timer.isPlayingProperty.value && Number.isFinite(dt)) || dt <= 0) {
       return;
     }
     let wallSeconds = dt;
@@ -162,12 +162,18 @@ export class WavesModel implements TModel {
 
   /** The step-forward button: one fixed step, through any arrival without holding. */
   public stepForward(): void {
+    if (!this.eventDataProperty.value) {
+      return;
+    }
     this.cancelHold();
     this.advance(WAVES_STEP_SECONDS[this.eventProperty.value.kind], false);
   }
 
   /** Replay the current earthquake from its origin time. */
   public restart(): void {
+    if (!this.eventDataProperty.value) {
+      return;
+    }
     this.cancelHold();
     this.timer.timeProperty.reset();
     this.timer.isPlayingProperty.value = true;

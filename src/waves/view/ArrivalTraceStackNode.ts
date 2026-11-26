@@ -128,7 +128,13 @@ export class ArrivalTraceRowNode extends Node {
       nameText.opacity = pArrived ? 1 : 0.55;
     };
     timeProperty.link(update);
-    this.disposeRow = () => timeProperty.unlink(update);
+    this.disposeRow = () => {
+      timeProperty.unlink(update);
+      for (const child of this.children) {
+        child.disposeSubtree();
+      }
+      transform.dispose();
+    };
   }
 
   public override dispose(): void {

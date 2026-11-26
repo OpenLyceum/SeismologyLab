@@ -81,7 +81,7 @@ export function buildLabScreen(
       ...stack.controls,
       map.guessNode,
       ...options.belowMapControls,
-      ...checkPanel.interactiveNodes,
+      checkPanel,
       resetAllButton,
     ];
   };

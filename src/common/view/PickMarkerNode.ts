@@ -90,20 +90,21 @@ export class PickMarkerNode extends Node {
       return recordRange.constrainValue(value);
     };
 
+    let grabOffsetX = 0;
     const dragListener = new DragListener({
       start: (event) => {
         this.moveToFront();
-        const local = this.globalToLocalPoint(event.pointer.point);
-        // Grabbing a parked marker drops it at the cursor once it crosses into the chart.
-        if (local.x >= 0) {
-          pickProperty.value = constrain(transform.viewToModelX(local.x));
-        }
+        // Use the visible handle as the drag origin, even when the pick is pinned to an edge.
+        // An unplaced marker follows the pointer once it reaches the chart.
+        grabOffsetX = pickProperty.value === null ? 0 : handle.x - this.globalToLocalPoint(event.pointer.point).x;
       },
       drag: (event) => {
-        const local = this.globalToLocalPoint(event.pointer.point);
-        if (local.x >= 0 || pickProperty.value !== null) {
-          const x = Math.max(0, Math.min(STACK.CHART_WIDTH, local.x));
-          pickProperty.value = constrain(transform.viewToModelX(x));
+        const targetX = this.globalToLocalPoint(event.pointer.point).x + grabOffsetX;
+        if (targetX >= 0 || pickProperty.value !== null) {
+          const x = Math.max(0, Math.min(STACK.CHART_WIDTH, targetX));
+          if (x !== handle.x) {
+            pickProperty.value = constrain(transform.viewToModelX(x));
+          }
         }
       },
       end: () => {
