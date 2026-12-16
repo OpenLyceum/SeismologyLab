@@ -86,7 +86,6 @@
       "pMarker": "P arrival, station {{station}}",
       "sMarker": "S arrival, station {{station}}",
       "markerHelp": "Use the left and right arrow keys to move the marker. Hold Shift for fine steps.",
-      "markerUnplaced": "Not placed",
       "markerValue": "{{time}} seconds after the earthquake",
       "distanceResponse": "S minus P is {{interval}} seconds, so station {{station}} is about {{distance}} kilometres from the epicenter.",
       "epicenterMarker": "Epicenter marker",

@@ -86,7 +86,6 @@
       "pMarker": "Arrivée P, station {{station}}",
       "sMarker": "Arrivée S, station {{station}}",
       "markerHelp": "Utilisez les flèches gauche et droite pour déplacer le marqueur. Maintenez Maj pour des pas fins.",
-      "markerUnplaced": "Non placé",
       "markerValue": "{{time}} secondes après le séisme",
       "distanceResponse": "S moins P vaut {{interval}} secondes : la station {{station}} est à environ {{distance}} kilomètres de l’épicentre.",
       "epicenterMarker": "Marqueur d’épicentre",
