@@ -1,7 +1,7 @@
 import { Property } from "scenerystack/axon";
 import { ChartTransform } from "scenerystack/bamboo";
 import { Range, Vector2 } from "scenerystack/dot";
-import { Display, DragListener, EventContext, Mouse, Node, SceneryEvent, Trail } from "scenerystack/scenery";
+import { Display, EventContext, Mouse, Node, RichDragListener, SceneryEvent, Trail } from "scenerystack/scenery";
 import { Tandem } from "scenerystack/tandem";
 import { expect, it } from "vitest";
 import { catalogEvents, loadEvent } from "../src/common/data/eventLibrary.js";
@@ -68,7 +68,7 @@ it("keeps a pinned pick unchanged on press and repositions it on drag", () => {
     accessibleHelpText: label,
     onUserMove: () => undefined,
   });
-  const drag = marker.inputListeners.find((listener) => listener instanceof DragListener)!;
+  const drag = marker.inputListeners.find((listener) => listener instanceof RichDragListener)!.dragListener;
   const trail = new Trail(marker);
   const pointer = new Mouse(new Vector2(3, 8));
   const mouseEvent = (type: string) => new SceneryEvent(trail, type, pointer, new EventContext(new MouseEvent(type)));

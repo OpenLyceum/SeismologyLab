@@ -4,14 +4,19 @@
  * A draggable, keyboard-operable P or S arrival marker on one seismogram. It is drawn in
  * the chart's own coordinate frame (origin at the chart's top-left corner). An unplaced
  * marker waits in the tray to the chart's left; dragging it onto the record, or pressing
- * an arrow key, places it. A placed marker outside the visible window is pinned to the
+ * an arrow key (or A/D), places it. A placed marker outside the visible window is pinned to the
  * nearer edge and dimmed, so it stays reachable.
  */
 import type { Property, TReadOnlyProperty } from "scenerystack/axon";
 import type { ChartTransform } from "scenerystack/bamboo";
 import type { Range } from "scenerystack/dot";
-import { DragListener, KeyboardListener, Line, Node, Rectangle, type TColor, Text } from "scenerystack/scenery";
-import { MIN_PICK_SEPARATION_SECONDS, STACK } from "../../SeismologyLabConstants.js";
+import { Line, Node, Rectangle, RichDragListener, type TColor, Text } from "scenerystack/scenery";
+import {
+  KEY_HOLD_DELAY_MS,
+  KEY_HOLD_INTERVAL_MS,
+  MIN_PICK_SEPARATION_SECONDS,
+  STACK,
+} from "../../SeismologyLabConstants.js";
 import { BOLD_LABEL_FONT } from "./SeismologyLabFonts.js";
 
 type PickKind = "p" | "s";
@@ -90,50 +95,53 @@ export class PickMarkerNode extends Node {
       return recordRange.constrainValue(value);
     };
 
+    // One listener for pointer and keyboard. The keyboard half is left/right only (arrows or
+    // A/D); its deltas are in seconds of record time.
     let grabOffsetX = 0;
-    const dragListener = new DragListener({
-      start: (event) => {
-        this.moveToFront();
-        // Use the visible handle as the drag origin, even when the pick is pinned to an edge.
-        // An unplaced marker follows the pointer once it reaches the chart.
-        grabOffsetX = pickProperty.value === null ? 0 : handle.x - this.globalToLocalPoint(event.pointer.point).x;
-      },
-      drag: (event) => {
-        const targetX = this.globalToLocalPoint(event.pointer.point).x + grabOffsetX;
-        if (targetX >= 0 || pickProperty.value !== null) {
-          const x = Math.max(0, Math.min(STACK.CHART_WIDTH, targetX));
-          if (x !== handle.x) {
-            pickProperty.value = constrain(transform.viewToModelX(x));
+    const dragListener = new RichDragListener({
+      dragListenerOptions: {
+        start: (event) => {
+          this.moveToFront();
+          // Use the visible handle as the drag origin, even when the pick is pinned to an edge.
+          // An unplaced marker follows the pointer once it reaches the chart.
+          grabOffsetX = pickProperty.value === null ? 0 : handle.x - this.globalToLocalPoint(event.pointer.point).x;
+        },
+        drag: (event) => {
+          const targetX = this.globalToLocalPoint(event.pointer.point).x + grabOffsetX;
+          if (targetX >= 0 || pickProperty.value !== null) {
+            const x = Math.max(0, Math.min(STACK.CHART_WIDTH, targetX));
+            if (x !== handle.x) {
+              pickProperty.value = constrain(transform.viewToModelX(x));
+            }
           }
-        }
+        },
+        end: () => {
+          if (pickProperty.value !== null) {
+            options.onUserMove();
+          }
+        },
       },
-      end: () => {
-        if (pickProperty.value !== null) {
+      keyboardDragListenerOptions: {
+        keyboardDragDirection: "leftRight",
+        dragDelta: options.steps.coarse,
+        shiftDragDelta: options.steps.fine,
+        moveOnHoldDelay: KEY_HOLD_DELAY_MS,
+        moveOnHoldInterval: KEY_HOLD_INTERVAL_MS,
+        drag: (_event, listener) => {
+          const current = pickProperty.value;
+          if (current === null) {
+            // First key press places the marker inside the visible window.
+            const window = windowProperty.value;
+            const fraction = kind === "p" ? 0.2 : 0.4;
+            pickProperty.value = constrain(window.min + fraction * window.getLength());
+          } else {
+            pickProperty.value = constrain(current + listener.modelDelta.x);
+          }
           options.onUserMove();
-        }
+        },
       },
     });
     this.addInputListener(dragListener);
-
-    const keyboardListener = new KeyboardListener({
-      keys: ["arrowLeft", "arrowRight", "shift+arrowLeft", "shift+arrowRight"],
-      fireOnHold: true,
-      fire: (_event, keysPressed) => {
-        const current = pickProperty.value;
-        if (current === null) {
-          // First key press places the marker inside the visible window.
-          const window = windowProperty.value;
-          const fraction = kind === "p" ? 0.2 : 0.4;
-          pickProperty.value = constrain(window.min + fraction * window.getLength());
-        } else {
-          const step = keysPressed.startsWith("shift") ? options.steps.fine : options.steps.coarse;
-          const direction = keysPressed.endsWith("Left") ? -1 : 1;
-          pickProperty.value = constrain(current + direction * step);
-        }
-        options.onUserMove();
-      },
-    });
-    this.addInputListener(keyboardListener);
 
     this.accessibleName = options.accessibleName;
     this.accessibleHelpText = options.accessibleHelpText;
@@ -146,8 +154,8 @@ export class PickMarkerNode extends Node {
       pickProperty.unlink(update);
       windowProperty.unlink(update);
       transform.changedEmitter.removeListener(update);
+      this.removeInputListener(dragListener);
       dragListener.dispose();
-      keyboardListener.dispose();
       handleText.dispose();
     };
   }

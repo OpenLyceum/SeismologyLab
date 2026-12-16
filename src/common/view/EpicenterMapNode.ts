@@ -9,10 +9,11 @@
 import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
-import { Circle, DragListener, KeyboardListener, Line, Node, Path, Text } from "scenerystack/scenery";
+import { Circle, DragListener, Line, Node, Path, RichDragListener, Text } from "scenerystack/scenery";
 import { StarShape } from "scenerystack/scenery-phet";
 import { StringManager } from "../../i18n/StringManager.js";
 import SeismologyLabColors, { stationColorProperty } from "../../SeismologyLabColors.js";
+import { KEY_HOLD_DELAY_MS, KEY_HOLD_INTERVAL_MS } from "../../SeismologyLabConstants.js";
 import type { LonLat } from "../model/geodesy.js";
 import type { SeismologyLabModel } from "../model/SeismologyLabModel.js";
 import { fillPattern, formatDegrees, formatKm } from "./format.js";
@@ -22,6 +23,9 @@ import { SMALL_FONT } from "./SeismologyLabFonts.js";
 import { StationMapNode } from "./StationMapNode.js";
 
 const GUESS_RADIUS = 9;
+/** One arrow-key step of the epicenter marker, as a fraction of the map width (Shift: a fifth of it). */
+const GUESS_KEY_STEP_FRACTION = 0.025;
+const GUESS_FINE_KEY_STEP_FRACTION = 0.005;
 
 export class EpicenterMapNode extends Node {
   public readonly guessNode: Node;
@@ -75,12 +79,36 @@ export class EpicenterMapNode extends Node {
     const placeAt = (globalPoint: Vector2) => {
       model.guessProperty.value = this.projection.toLonLat(this.globalToLocalPoint(globalPoint));
     };
-    const dragListener = new DragListener({
-      start: (event) => placeAt(event.pointer.point),
-      drag: (event) => placeAt(event.pointer.point),
-      end: announceGuess,
+    // One listener moves the marker by pointer or by arrow/WASD keys. Key deltas are in map
+    // widths, so a step is the same fraction of the map at any size.
+    const guessDragListener = new RichDragListener({
+      dragListenerOptions: {
+        start: (event) => placeAt(event.pointer.point),
+        drag: (event) => placeAt(event.pointer.point),
+        end: announceGuess,
+      },
+      keyboardDragListenerOptions: {
+        dragDelta: GUESS_KEY_STEP_FRACTION,
+        shiftDragDelta: GUESS_FINE_KEY_STEP_FRACTION,
+        moveOnHoldDelay: KEY_HOLD_DELAY_MS,
+        moveOnHoldInterval: KEY_HOLD_INTERVAL_MS,
+        drag: (_event, listener) => {
+          const guess = model.guessProperty.value;
+          const bounds = this.projection.viewBounds;
+          if (guess) {
+            const current = this.projection.toViewWrapped(guess);
+            model.guessProperty.value = this.projection.toLonLat(
+              current.plus(listener.modelDelta.timesScalar(bounds.width)),
+            );
+          } else {
+            // The first key press places the marker in the middle of the map.
+            model.guessProperty.value = this.projection.toLonLat(bounds.center);
+          }
+          announceGuess();
+        },
+      },
     });
-    guessNode.addInputListener(dragListener);
+    guessNode.addInputListener(guessDragListener);
     // Pressing anywhere on the map places the marker there and keeps dragging it.
     const mapPressListener = new DragListener({
       start: (event) => placeAt(event.pointer.point),
@@ -88,40 +116,6 @@ export class EpicenterMapNode extends Node {
       end: announceGuess,
     });
     ocean.addInputListener(mapPressListener);
-    guessNode.addInputListener(
-      new KeyboardListener({
-        keys: [
-          "arrowLeft",
-          "arrowRight",
-          "arrowUp",
-          "arrowDown",
-          "shift+arrowLeft",
-          "shift+arrowRight",
-          "shift+arrowUp",
-          "shift+arrowDown",
-        ],
-        fireOnHold: true,
-        fire: (_event, keysPressed) => {
-          const guess = model.guessProperty.value;
-          const bounds = this.projection.viewBounds;
-          const current = guess ? this.projection.toViewWrapped(guess) : bounds.center;
-          if (guess) {
-            const step = (keysPressed.startsWith("shift") ? 0.005 : 0.025) * bounds.width;
-            const delta = keysPressed.endsWith("Left")
-              ? new Vector2(-step, 0)
-              : keysPressed.endsWith("Right")
-                ? new Vector2(step, 0)
-                : keysPressed.endsWith("Up")
-                  ? new Vector2(0, -step)
-                  : new Vector2(0, step);
-            model.guessProperty.value = this.projection.toLonLat(current.plus(delta));
-          } else {
-            model.guessProperty.value = this.projection.toLonLat(current);
-          }
-          announceGuess();
-        },
-      }),
-    );
 
     const positionGuess = (guess: LonLat | null) => {
       if (guess) {

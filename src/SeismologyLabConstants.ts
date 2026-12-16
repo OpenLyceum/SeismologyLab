@@ -51,6 +51,13 @@ export const CHECK_FAIR_KM = { regional: 75, global: 800 } as const;
 export const REQUIRED_CIRCLES = 3;
 /** S must stay at least this far after P (s). */
 export const MIN_PICK_SEPARATION_SECONDS = 0.1;
+/**
+ * Held-key timing for the keyboard drag listeners (ms). KeyboardDragListener's defaults (500/400)
+ * repeat far slower than the browser key repeat the markers used before, so a held key glides.
+ */
+export const KEY_HOLD_DELAY_MS = 400;
+export const KEY_HOLD_INTERVAL_MS = 50;
+
 /** Keyboard steps for a pick marker (s): coarse with arrows, fine with Shift. */
 export const PICK_KEYBOARD_STEP_SECONDS = {
   regional: { coarse: 0.5, fine: 0.05 },
