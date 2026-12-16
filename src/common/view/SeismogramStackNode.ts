@@ -90,6 +90,7 @@ export class SeismogramStackNode extends Node {
       accessibleName: a11yStrings.laterStringProperty,
     });
     const fitButton = new RectangularPushButton({
+      accessibleName: a11yStrings.fitStringProperty,
       ...FLAT_BUTTON_APPEARANCE_OPTIONS,
       baseColor: SeismologyLabColors.controlSurfaceColorProperty,
       content: new Text(a11yStrings.fitStringProperty, {

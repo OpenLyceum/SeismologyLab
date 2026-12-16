@@ -25,12 +25,14 @@ export class WaveSpeedPanel extends SeismologyLabPanel {
     const strings = StringManager.getInstance().getViewStrings();
     const unitPatternProperty = new DerivedProperty([strings.kmPerSecondStringProperty], (unit) => `{{value}} ${unit}`);
     const pControl = new NumberControl(strings.pWaveSpeedStringProperty, model.vpProperty, VP_RANGE, {
+      accessibleName: strings.pWaveSpeedStringProperty,
       delta: 0.1,
       titleNodeOptions: { font: LABEL_FONT, fill: SeismologyLabColors.textColorProperty, maxWidth: 150 },
       numberDisplayOptions: { decimalPlaces: 1, valuePattern: unitPatternProperty, textOptions: { font: LABEL_FONT } },
       arrowButtonOptions: { ...FLAT_BUTTON_APPEARANCE_OPTIONS },
     });
     const sControl = new NumberControl(strings.sWaveSpeedStringProperty, model.vsProperty, VS_RANGE, {
+      accessibleName: strings.sWaveSpeedStringProperty,
       delta: 0.1,
       titleNodeOptions: { font: LABEL_FONT, fill: SeismologyLabColors.textColorProperty, maxWidth: 150 },
       numberDisplayOptions: { decimalPlaces: 1, valuePattern: unitPatternProperty, textOptions: { font: LABEL_FONT } },
