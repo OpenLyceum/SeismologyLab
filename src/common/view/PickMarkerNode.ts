@@ -7,9 +7,11 @@
  * an arrow key (or A/D), places it. A placed marker outside the visible window is pinned to the
  * nearer edge and dimmed, so it stays reachable.
  */
+
 import type { Property, TReadOnlyProperty } from "scenerystack/axon";
 import type { ChartTransform } from "scenerystack/bamboo";
 import type { Range } from "scenerystack/dot";
+import { Shape } from "scenerystack/kite";
 import { Line, Node, Rectangle, RichDragListener, type TColor, Text } from "scenerystack/scenery";
 import {
   KEY_HOLD_DELAY_MS,
@@ -67,6 +69,7 @@ export class PickMarkerNode extends Node {
         hitStrip.visible = false;
         handle.x = -STACK.TRAY_WIDTH / 2;
         handle.y = kind === "p" ? 6 : height - HANDLE_SIZE - 6;
+        this.focusHighlight = Shape.bounds(handle.bounds.dilated(4));
         this.opacity = 0.9;
         return;
       }
@@ -79,6 +82,7 @@ export class PickMarkerNode extends Node {
       hitStrip.x = x - 5;
       handle.x = x;
       handle.y = handleY;
+      this.focusHighlight = Shape.bounds(handle.bounds.dilated(4));
       this.opacity = clamped === pick ? 1 : 0.45;
     };
 
