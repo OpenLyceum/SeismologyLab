@@ -82,7 +82,7 @@
       },
       "currentDetails": "{{count}} cercles de distance sur {{total}} sont tracés."
     },
-    "controls": {
+    "common": {
       "pMarker": "Arrivée P, station {{station}}",
       "sMarker": "Arrivée S, station {{station}}",
       "markerHelp": "Utilisez les flèches gauche et droite pour déplacer le marqueur. Maintenez Maj pour des pas fins.",

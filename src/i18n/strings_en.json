@@ -82,7 +82,7 @@
       },
       "currentDetails": "{{count}} of {{total}} distance circles are drawn."
     },
-    "controls": {
+    "common": {
       "pMarker": "P arrival, station {{station}}",
       "sMarker": "S arrival, station {{station}}",
       "markerHelp": "Use the left and right arrow keys to move the marker. Hold Shift for fine steps.",

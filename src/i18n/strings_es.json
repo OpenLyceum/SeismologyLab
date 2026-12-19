@@ -82,7 +82,7 @@
       },
       "currentDetails": "Hay {{count}} de {{total}} círculos de distancia dibujados."
     },
-    "controls": {
+    "common": {
       "pMarker": "Llegada P, estación {{station}}",
       "sMarker": "Llegada S, estación {{station}}",
       "markerHelp": "Usa las flechas izquierda y derecha para mover el marcador. Mantén Mayús para pasos finos.",
