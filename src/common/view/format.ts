@@ -1,12 +1,10 @@
 /** Number formatting shared by readouts, feedback and accessible responses. */
 import { toFixed } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 
 /** Fill `{{key}}` placeholders in a localized pattern. */
 export function fillPattern(pattern: string, values: Readonly<Record<string, string | number>>): string {
-  return pattern.replace(/\{\{(\w+)\}\}/g, (match, key: string) => {
-    const value = values[key];
-    return value === undefined ? match : String(value);
-  });
+  return StringUtils.fillIn(pattern, values);
 }
 
 /** Seconds with a precision that suits the screen: tenths regionally, whole seconds globally. */

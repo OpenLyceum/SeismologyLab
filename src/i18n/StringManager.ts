@@ -95,7 +95,7 @@ export class StringManager {
 
   /** Accessible names, help text and responses for the shared controls. */
   public getControlA11yStrings() {
-    return stringProperties.a11y.controls;
+    return stringProperties.a11y.common;
   }
 
   /** Visible labels on the Waves screen. */
@@ -116,6 +116,11 @@ export class StringManager {
   /** Accessibility strings for the Global screen. */
   public getGlobalA11yStrings() {
     return stringProperties.a11y.global;
+  }
+
+  /** Accessibility strings for every screen, one group per screen key. */
+  public getA11yStrings() {
+    return stringProperties.a11y;
   }
 
   /**
