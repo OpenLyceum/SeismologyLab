@@ -1,6 +1,6 @@
-# Model — Seismology Lab
+# Seismology Lab — Model
 
-Educator-facing description of what this simulation models, where every number comes from, and what it does not claim.
+Educator-facing description of what this simulation models, where every number comes from, and what it does not claim. Architecture and the data pipeline's code are in [implementation-notes.md](implementation-notes.md).
 
 ## Overview
 
@@ -32,7 +32,7 @@ Students do the whole method on real records. They pick the first P onset and th
 d = Δt · v_P·v_S / (v_P − v_S)        ≈ 8.2 km per second of S–P at the defaults
 ```
 
-The defaults are textbook crustal averages. The rule is valid only while the direct crustal waves (Pg, Sg) arrive first. Beyond about 200–250 km the head waves refracted along the Moho (Pn, Sn) overtake them, and S–P grows by about 9.4 km per second instead. For that reason the bundled regional stations are limited to 250 km (see `scripts/data/events.json`).
+The defaults are textbook crustal averages. The rule is valid only while the direct crustal waves (Pg, Sg) arrive first. Beyond about 200–250 km the head waves refracted along the Moho (Pn, Sn) overtake them; they travel at upper-mantle speeds, so S–P grows more slowly with distance and the crustal rule underestimates the distance. For that reason the bundled regional stations are limited to 250 km (see `scripts/data/events.json`).
 
 **Global.** S–P is read off the IASP91 first-arrival P-family and S-family travel times. These were computed with TauP for distances 0–100° at depths 0, 33, 100, 300 and 600 km, and are interpolated bilinearly at the event's catalog depth. S–P increases monotonically with distance over 1–100°, so each S–P maps to one distance, found by bisection.
 
@@ -54,9 +54,11 @@ The defaults are textbook crustal averages. The rule is valid only while the dir
 
   The display also rescales each trace to fill its row.
 - **Stations** are chosen automatically. Candidates are rejected for gaps, clipping, or a signal-to-noise ratio below 3 in a window around the theoretical S. The survivors are picked to spread around the epicenter in azimuth.
-- **Theoretical arrivals** (shown after Reveal, and used by the tests) are IASP91 times from TauP at the true distance and depth.
+- **Theoretical arrivals** (shown after Reveal, and used by the tests) are IASP91 times from TauP 3.2.1 at the true distance and depth.
+- **Coastlines** are Natural Earth land polygons: 1:110m for the world map and outside a regional event's data box, 1:50m inside it.
+- **Freezing and refreshing.** All of the above is fetched once by `npm run build-data` (`scripts/build-data.ts`, inputs in `scripts/data/events.json`) and committed under `src/common/data/generated/`; the bundled data was last regenerated on 2026-11-25. The sim never contacts a server at runtime. To refresh or add an event, edit `events.json`, delete `.cache/data/` to force fresh downloads, and rerun the script (it needs network access and Java).
 
-## Simplifications
+## Simplifications and assumptions
 
 - **Uniform crust (regional).** One v_P and one v_S for the whole path. Real crust is layered, so distances near 200 km run a few percent long or short.
 - **Depth ignored (regional).** The rule gives the distance from the *hypocenter*, but the circle is drawn on the surface. For the 47 km deep Anchorage event this puts the nearest station's circle about 16 km too large. That is a useful discussion point: deep events make near circles overshoot.
@@ -64,3 +66,11 @@ The defaults are textbook crustal averages. The rule is valid only while the dir
 - **Instrument response not removed.** Traces are scaled by a single sensitivity, not deconvolved. Because the picks depend only on timing, this does not affect the exercise, but amplitudes are not true ground motion.
 - **Epicentral circles.** Circles are drawn on the sphere, but on an equirectangular map. On the global screen they therefore look stretched, and loops near the poles look large.
 - **First arrivals only.** Later phases (PP, SS, surface waves) are visible in the records and can be mistaken for S. Learning to tell them apart is part of the task.
+
+## References
+
+- USGS ANSS Comprehensive Earthquake Catalog (ComCat), <https://earthquake.usgs.gov/fdsnws/event/1/> — origins.
+- FDSN web services at EarthScope (formerly IRIS), NCEDC and SCEDC — station metadata and miniSEED waveforms; GSN networks II and IU.
+- B. L. N. Kennett and E. R. Engdahl, “Traveltimes for global earthquake location and phase identification,” *Geophys. J. Int.* **105** (1991), 429–465 — the IASP91 model.
+- H. P. Crotwell, T. J. Owens and J. Ritsema, “The TauP Toolkit: Flexible seismic travel-time and ray-path utilities,” *Seismol. Res. Lett.* **70** (1999), 154–160.
+- Natural Earth vector data (public domain), <https://www.naturalearthdata.com/>.
