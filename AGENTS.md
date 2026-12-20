@@ -59,4 +59,6 @@ Physics, data provenance and non-claims are in [`doc/model.md`](doc/model.md). A
 
 ## Compliance carve-outs
 
-None.
+- `biome.json`: excludes `src/common/data/generated/`, written by `npm run build-data`.
+- `knip.json`: ignores the `java` binary, which `scripts/data/taup.ts` runs (TauP travel times) during `npm run build-data`.
+- `build-data`: fetches and reshapes the event catalog and waveforms into `src/common/data/generated/` (`scripts/build-data.ts`; needs network and Java).
