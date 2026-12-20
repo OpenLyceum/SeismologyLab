@@ -15,10 +15,12 @@ import { Tandem } from "scenerystack/tandem";
 import { GlobalScreen } from "../../src/global/GlobalScreen.js";
 import { RegionalScreen } from "../../src/regional/RegionalScreen.js";
 import SeismologyLabColors from "../../src/SeismologyLabColors.js";
+import { WavesScreen } from "../../src/waves/WavesScreen.js";
 import { describeHeadlessSoak } from "../helpers/headlessSoak.js";
 
 describeHeadlessSoak({
   screens: () => [
+    new WavesScreen({ name: new StringProperty("Waves"), tandem: Tandem.OPT_OUT }),
     new RegionalScreen({ name: new StringProperty("Regional"), tandem: Tandem.OPT_OUT }),
     new GlobalScreen({ name: new StringProperty("Global"), tandem: Tandem.OPT_OUT }),
   ],
