@@ -10,6 +10,7 @@ import type { ScreenOptions } from "scenerystack/sim";
 import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createWavesIcon } from "../common/SeismologyLabScreenIcons.js";
+import seismologyLabQueryParameters from "../preferences/seismologyLabQueryParameters.js";
 import SeismologyLabColors from "../SeismologyLabColors.js";
 import { WavesModel } from "./model/WavesModel.js";
 import { WavesKeyboardHelpContent } from "./view/WavesKeyboardHelpContent.js";
@@ -21,7 +22,7 @@ type WavesScreenOptions = ScreenOptions & { tandem: Tandem };
 export class WavesScreen extends Screen<WavesModel, WavesScreenView> {
   public constructor(options: WavesScreenOptions) {
     super(
-      () => new WavesModel(),
+      () => new WavesModel(seismologyLabQueryParameters.earthquake),
       (model) => new WavesScreenView(model, { tandem: options.tandem.createTandem("view") }),
       optionize<WavesScreenOptions, EmptySelfOptions, ScreenOptions>()(
         {

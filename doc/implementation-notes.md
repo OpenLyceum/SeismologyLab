@@ -25,6 +25,17 @@ Screens: `src/waves/`, `src/regional/`, `src/global/`. The Waves screen has its 
 - **Per-event objects.** When the earthquake changes, `SeismologyLabModel` builds a new `StationRecord` for each station. It sets `stationsProperty` first and then disposes the old records. The seismogram stack and the map rebuild from `stationsProperty`, not `eventProperty`, so that they unlink from the old records while those still exist.
 - **Seismograms** draw a min/max envelope per pixel column (`SeismogramRowNode`). A 3,600-sample global record therefore costs the same to draw as a regional one, at any zoom. All rows share `model.timeWindowProperty`. Zoom is view state (`SeismogramStackNode.zoomLevelProperty`).
 
+## Query parameters and preferences
+
+Declared and documented in `src/preferences/seismologyLabQueryParameters.ts`.
+
+| Parameter | Type (default) | Effect |
+|---|---|---|
+| `allowReveal` | boolean (`true`) | Live preference (Preferences → Simulation, `allowRevealProperty`). Off: `CheckPanel` hides Reveal answer on Regional and Global, so Check (miss distance only) is the only feedback. Passed to `buildLabScreen` as `allowRevealProperty`. |
+| `earthquake` | string (none), a catalog `key` | Startup only: Waves and the lab screen of that event's kind open on it, and Reset All returns to it (`startEvent` in `eventLibrary.ts`; the other lab screen keeps its first event). `main.ts` preloads that event's waveforms instead of the kind's first. Not a preference because the Earthquake combo box already switches events live. |
+
+Example: `?earthquake=napa2014&allowReveal=false`.
+
 ## Data pipeline (`npm run build-data`)
 
 - Needs network access and **Java** (for TauP). TauP 3.2.1 is downloaded into the git-ignored `.cache/`.
@@ -44,6 +55,7 @@ Screens: `src/waves/`, `src/regional/`, `src/global/`. The Waves screen has its 
 ## Testing
 
 - Vitest suites cover the physics and data (`tests/DistanceRule.test.ts`, `tests/DistanceModel.test.ts`, `tests/TravelTimeCurve.test.ts`, `tests/geodesy.test.ts`, `tests/locateEpicenter.test.ts`), the data pipeline (`tests/decodeSamples.test.ts`, `tests/dsp.test.ts`, `tests/miniseed.test.ts` against the `tests/fixtures/IU.ANMO.00.BHZ.mseed` record), the bundled data (`tests/eventData.test.ts`: answer-key picks relocate every event within 30 km regional or 250 km global) and lazy loading (`tests/eventLibrary.test.ts`), and the models and views (`tests/StationRecord.test.ts`, `tests/SeismologyLabModel.test.ts`, `tests/WavesModel.test.ts`, `tests/LabView.test.ts`).
+- `tests/preferences.test.ts` covers the query-parameter defaults, `allowRevealProperty` reset and the hidden Reveal button, and the `earthquake` start event surviving Reset All.
 - `tests/memory-leak.test.ts` covers the three screen models, the per-event `StationRecord`, `SeismogramRowNode`, `PickMarkerNode` and `ArrivalTraceRowNode` (the objects rebuilt on every event switch), and checks that disposing a replay row leaves no listeners on the shared marker strings.
 - `tests/browser/check-panel.spec.ts` (Playwright) checks that the regional answer reaches screen readers after Reveal and clears on reset.
 

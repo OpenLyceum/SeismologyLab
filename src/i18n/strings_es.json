@@ -99,6 +99,7 @@
     }
   },
   "preferences": {
-    "title": "Simulación"
+    "title": "Simulación",
+    "allowReveal": "Mostrar el botón «Mostrar la respuesta» en las pantallas Regional y Global"
   }
 }

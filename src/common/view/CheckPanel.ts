@@ -5,7 +5,7 @@
  * student's marker is from the USGS epicenter (never where it is), and, after reveal,
  * the catalog location and how well the student's own circles agree with it.
  */
-import { DerivedProperty } from "scenerystack/axon";
+import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { HBox, RichText, Text, VBox } from "scenerystack/scenery";
 import { RectangularPushButton } from "scenerystack/sun";
 import { Utterance } from "scenerystack/utterance-queue";
@@ -22,7 +22,10 @@ export class CheckPanel extends SeismologyLabPanel {
   public readonly checkButton: RectangularPushButton;
   public readonly revealButton: RectangularPushButton;
 
-  public constructor(model: SeismologyLabModel, width: number) {
+  /**
+   * @param allowRevealProperty - whether the Reveal answer button is offered; always when omitted
+   */
+  public constructor(model: SeismologyLabModel, width: number, allowRevealProperty?: TReadOnlyProperty<boolean>) {
     const strings = StringManager.getInstance().getViewStrings();
     const contentWidth = width - 24;
 
@@ -105,6 +108,9 @@ export class CheckPanel extends SeismologyLabPanel {
     const revealButton = button(strings.revealStringProperty, () => model.reveal(), accessibleAnswerProperty);
     model.canCheckProperty.link((canCheck) => {
       checkButton.enabled = canCheck;
+    });
+    allowRevealProperty?.link((allowReveal) => {
+      revealButton.visible = allowReveal;
     });
 
     const content = new VBox({

@@ -99,6 +99,7 @@
     }
   },
   "preferences": {
-    "title": "Simulation"
+    "title": "Simulation",
+    "allowReveal": "Afficher le bouton « Révéler la réponse » sur les écrans Régional et Mondial"
   }
 }

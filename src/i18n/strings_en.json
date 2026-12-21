@@ -99,6 +99,7 @@
     }
   },
   "preferences": {
-    "title": "Simulation"
+    "title": "Simulation",
+    "allowReveal": "Show the “Reveal answer” button on the Regional and Global screens"
   }
 }

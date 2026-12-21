@@ -12,7 +12,7 @@ import {
   VS_RANGE,
 } from "../../SeismologyLabConstants.js";
 import type { ScreenKind, SeismicEventData, SeismicEventSummary } from "../data/dataTypes.js";
-import { loadEvent, loadedEvent, stationsByDistance } from "../data/eventLibrary.js";
+import { loadEvent, loadedEvent, startEvent, stationsByDistance } from "../data/eventLibrary.js";
 import { TRAVEL_TIME_TABLE } from "../data/generated/travelTimeData.js";
 import { GlobalDistanceModel, RegionalDistanceModel } from "./DistanceModel.js";
 import { greatCircleKm, type LonLat } from "./geodesy.js";
@@ -54,10 +54,18 @@ export class SeismologyLabModel {
   /** Incremented on every event change, so a load that resolves late is ignored. */
   private loadToken = 0;
 
-  public constructor(kind: ScreenKind, events: readonly SeismicEventSummary[], tandem: Tandem) {
+  /**
+   * @param initialEventKey - catalog key of the event to open on (and reset to); ignored unless it is of this `kind`
+   */
+  public constructor(
+    kind: ScreenKind,
+    events: readonly SeismicEventSummary[],
+    tandem: Tandem,
+    initialEventKey: string | null = null,
+  ) {
     this.kind = kind;
     this.events = events.filter((event) => event.kind === kind);
-    const first = this.events[0];
+    const first = startEvent(this.events, initialEventKey);
     if (!first) {
       throw new Error("SeismologyLab requires at least one event per screen");
     }

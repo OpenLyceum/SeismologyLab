@@ -19,6 +19,14 @@ export function catalogEvents(kind?: ScreenKind): readonly SeismicEventSummary[]
   return kind ? EVENT_CATALOG.filter((event) => event.kind === kind) : EVENT_CATALOG;
 }
 
+/** The event a screen opens on: the one named by `key` when `events` has it, else the first. */
+export function startEvent(
+  events: readonly SeismicEventSummary[],
+  key: string | null = null,
+): SeismicEventSummary | undefined {
+  return events.find((event) => event.key === key) ?? events[0];
+}
+
 /** An event's stations nearest first: the order every screen lists and colors them in. */
 export function stationsByDistance<T extends StationSummary>(event: { readonly stations: readonly T[] }): T[] {
   return [...event.stations].sort((a, b) => a.distanceKm - b.distanceKm);

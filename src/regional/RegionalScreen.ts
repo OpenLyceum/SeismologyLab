@@ -14,6 +14,8 @@ import type { ScreenOptions } from "scenerystack/sim";
 import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createRegionalIcon } from "../common/SeismologyLabScreenIcons.js";
+import type { SeismologyLabPreferencesModel } from "../preferences/SeismologyLabPreferencesModel.js";
+import seismologyLabQueryParameters from "../preferences/seismologyLabQueryParameters.js";
 import SeismologyLabColors from "../SeismologyLabColors.js";
 import { RegionalModel } from "./model/RegionalModel.js";
 import { RegionalKeyboardHelpContent } from "./view/RegionalKeyboardHelpContent.js";
@@ -23,13 +25,13 @@ import { RegionalScreenView } from "./view/RegionalScreenView.js";
 type RegionalScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class RegionalScreen extends Screen<RegionalModel, RegionalScreenView> {
-  public constructor(options: RegionalScreenOptions) {
+  public constructor(preferences: SeismologyLabPreferencesModel, options: RegionalScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new RegionalModel(options.tandem.createTandem("model")),
+      () => new RegionalModel(options.tandem.createTandem("model"), seismologyLabQueryParameters.earthquake),
       // View factory — receives the model instance
       (model) =>
-        new RegionalScreenView(model, {
+        new RegionalScreenView(model, preferences, {
           tandem: options.tandem.createTandem("view"),
         }),
       optionize<RegionalScreenOptions, EmptySelfOptions, ScreenOptions>()(

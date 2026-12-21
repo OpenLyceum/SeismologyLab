@@ -21,19 +21,24 @@ import "./brand.js";
 
 import { onReadyToLaunch, PreferencesModel, Sim } from "scenerystack/sim";
 import { Tandem } from "scenerystack/tandem";
-import { catalogEvents, loadEvent } from "./common/data/eventLibrary.js";
+import { catalogEvents, loadEvent, startEvent } from "./common/data/eventLibrary.js";
 import { GlobalScreen } from "./global/GlobalScreen.js";
 import { StringManager } from "./i18n/StringManager.js";
 import { SeismologyLabPreferencesModel } from "./preferences/SeismologyLabPreferencesModel.js";
 import { SeismologyLabPreferencesNode } from "./preferences/SeismologyLabPreferencesNode.js";
+import seismologyLabQueryParameters from "./preferences/seismologyLabQueryParameters.js";
 import { RegionalScreen } from "./regional/RegionalScreen.js";
 import SeismologyLabColors from "./SeismologyLabColors.js";
 import { WavesScreen } from "./waves/WavesScreen.js";
 
-// Each screen opens on its first catalog event; fetch those waveforms before the sim
-// starts so no screen's first frame shows a loading message. Other events load on demand.
+// Each screen opens on its first catalog event, or the ?earthquake event for its kind; fetch
+// those waveforms before the sim starts so no screen's first frame shows a loading message.
+// Other events load on demand.
 const firstEvents = Promise.all(
-  (["regional", "global"] as const).flatMap((kind) => catalogEvents(kind).slice(0, 1).map(loadEvent)),
+  (["regional", "global"] as const).flatMap((kind) => {
+    const event = startEvent(catalogEvents(kind), seismologyLabQueryParameters.earthquake);
+    return event ? [loadEvent(event)] : [];
+  }),
 );
 
 function launch(): void {
@@ -48,12 +53,12 @@ function launch(): void {
       tandem: Tandem.ROOT.createTandem("wavesScreen"),
       backgroundColorProperty: SeismologyLabColors.backgroundColorProperty,
     }),
-    new RegionalScreen({
+    new RegionalScreen(simPreferences, {
       name: stringManager.getScreenNames().regionalStringProperty,
       tandem: Tandem.ROOT.createTandem("regionalScreen"),
       backgroundColorProperty: SeismologyLabColors.backgroundColorProperty,
     }),
-    new GlobalScreen({
+    new GlobalScreen(simPreferences, {
       name: stringManager.getScreenNames().globalStringProperty,
       tandem: Tandem.ROOT.createTandem("globalScreen"),
       backgroundColorProperty: SeismologyLabColors.backgroundColorProperty,

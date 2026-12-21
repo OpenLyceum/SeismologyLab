@@ -14,7 +14,13 @@ import { BooleanProperty, DerivedProperty, Emitter, Property, type TReadOnlyProp
 import type { TModel } from "scenerystack/joist";
 import { TimeSpeed } from "scenerystack/scenery-phet";
 import type { SeismicEventData, SeismicEventSummary, StationSummary } from "../../common/data/dataTypes.js";
-import { catalogEvents, loadEvent, loadedEvent, stationsByDistance } from "../../common/data/eventLibrary.js";
+import {
+  catalogEvents,
+  loadEvent,
+  loadedEvent,
+  startEvent,
+  stationsByDistance,
+} from "../../common/data/eventLibrary.js";
 import { TRAVEL_TIME_TABLE } from "../../common/data/generated/travelTimeData.js";
 import { TravelTimeCurve } from "../../common/model/TravelTimeCurve.js";
 import { TimeModel } from "../../common/TimeModel.js";
@@ -84,9 +90,10 @@ export class WavesModel implements TModel {
   private loadToken = 0;
   private readonly disposeLinks: () => void;
 
-  public constructor() {
+  /** @param initialEventKey - catalog key of the event to open on (and reset to); the first event when null */
+  public constructor(initialEventKey: string | null = null) {
     this.events = catalogEvents();
-    const first = this.events[0];
+    const first = startEvent(this.events, initialEventKey);
     if (!first) {
       throw new Error("SeismologyLab requires at least one event");
     }

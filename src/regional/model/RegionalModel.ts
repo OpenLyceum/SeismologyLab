@@ -7,8 +7,8 @@ import { SeismologyLabModel } from "../../common/model/SeismologyLabModel.js";
 export class RegionalModel implements TModel {
   public readonly shared: SeismologyLabModel;
 
-  public constructor(tandem = Tandem.OPT_OUT) {
-    this.shared = new SeismologyLabModel("regional", catalogEvents(), tandem);
+  public constructor(tandem = Tandem.OPT_OUT, initialEventKey: string | null = null) {
+    this.shared = new SeismologyLabModel("regional", catalogEvents(), tandem, initialEventKey);
   }
 
   public reset(): void {

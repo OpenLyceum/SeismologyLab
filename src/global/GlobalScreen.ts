@@ -14,6 +14,8 @@ import type { ScreenOptions } from "scenerystack/sim";
 import { Screen } from "scenerystack/sim";
 import type { Tandem } from "scenerystack/tandem";
 import { createGlobalIcon } from "../common/SeismologyLabScreenIcons.js";
+import type { SeismologyLabPreferencesModel } from "../preferences/SeismologyLabPreferencesModel.js";
+import seismologyLabQueryParameters from "../preferences/seismologyLabQueryParameters.js";
 import SeismologyLabColors from "../SeismologyLabColors.js";
 import { GlobalModel } from "./model/GlobalModel.js";
 import { GlobalKeyboardHelpContent } from "./view/GlobalKeyboardHelpContent.js";
@@ -23,13 +25,13 @@ import { GlobalScreenView } from "./view/GlobalScreenView.js";
 type GlobalScreenOptions = ScreenOptions & { tandem: Tandem };
 
 export class GlobalScreen extends Screen<GlobalModel, GlobalScreenView> {
-  public constructor(options: GlobalScreenOptions) {
+  public constructor(preferences: SeismologyLabPreferencesModel, options: GlobalScreenOptions) {
     super(
       // Model factory — called once when the screen is first shown
-      () => new GlobalModel(options.tandem.createTandem("model")),
+      () => new GlobalModel(options.tandem.createTandem("model"), seismologyLabQueryParameters.earthquake),
       // View factory — receives the model instance
       (model) =>
-        new GlobalScreenView(model, {
+        new GlobalScreenView(model, preferences, {
           tandem: options.tandem.createTandem("view"),
         }),
       optionize<GlobalScreenOptions, EmptySelfOptions, ScreenOptions>()(

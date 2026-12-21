@@ -12,6 +12,8 @@ Students locate an earthquake's epicenter from P–S arrival-time differences on
 
 The student drags (or arrow-keys) P and S markers on each trace. Each S–P draws a distance circle on the map, and the student places the epicenter marker. **Check** reports the miss distance only. **Reveal** shows the USGS epicenter, the theoretical arrivals and the circles' least-squares best fit.
 
+Query parameters (`src/preferences/seismologyLabQueryParameters.ts`): `allowReveal` (also a Preferences → Simulation checkbox) hides Reveal for graded work; `earthquake=<catalog key>` picks the event Waves and the matching lab screen open on. See [`doc/implementation-notes.md`](doc/implementation-notes.md).
+
 Physics, data provenance and non-claims are in [`doc/model.md`](doc/model.md). Architecture is in [`doc/implementation-notes.md`](doc/implementation-notes.md). Check any change that affects a number against those docs.
 
 ## Key files
