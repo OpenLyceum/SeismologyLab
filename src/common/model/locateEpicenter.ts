@@ -3,6 +3,10 @@ import { azimuthDeg, destinationPoint, greatCircleKm, type LonLat } from "./geod
 
 type Observation = { station: LonLat; distanceKm: number };
 type Solution = { lonLat: LonLat; rmsKm: number };
+/** The best fit, plus a distinct second point that fits nearly as well (null when there is none). */
+type Location = Solution & { alternative: LonLat | null };
+/** What counts as a distinct second solution, and how much worse it may fit. */
+type AmbiguityLimits = { readonly separationKm: number; readonly residualFraction: number };
 const ITERATIONS = 50;
 const STEP_TOLERANCE_KM = 0.01;
 const DERIVATIVE_STEP_KM = 0.1;
@@ -96,20 +100,33 @@ function solve(start: LonLat, observations: readonly Observation[]): Solution {
   return { lonLat: point, rmsKm: Math.sqrt(squared / observations.length) };
 }
 
-export function locateEpicenter(observations: readonly Observation[]): Solution | null {
+/**
+ * The point whose distances to the stations best match the observed ones; null for fewer than
+ * three stations. Stations to one side of the epicenter, or nearly in line, also have a mirror
+ * point where the circles almost meet. The smaller residual need not be the true one, so that
+ * point is reported as `alternative`.
+ */
+export function locateEpicenter(observations: readonly Observation[], limits: AmbiguityLimits): Location | null {
   if (observations.length < 3) {
     return null;
   }
   const start = centroid(observations);
-  const radius = (0.5 * observations.reduce((sum, obs) => sum + obs.distanceKm, 0)) / observations.length;
+  const meanDistance = observations.reduce((sum, obs) => sum + obs.distanceKm, 0) / observations.length;
+  const radius = 0.5 * meanDistance;
   const first = observations[0];
   const firstBearing = first ? azimuthDeg(start, first.station) : 0;
-  let best = solve(start, observations);
-  for (let direction = 0; direction < 8; direction++) {
-    const result = solve(destinationPoint(start, firstBearing + 45 * direction, radius), observations);
-    if (result.rmsKm < best.rmsKm) {
-      best = result;
-    }
+  const starts = [
+    start,
+    ...Array.from({ length: 8 }, (_, k) => destinationPoint(start, firstBearing + 45 * k, radius)),
+  ];
+  const [best, ...others] = starts.map((point) => solve(point, observations)).sort((a, b) => a.rmsKm - b.rmsKm);
+  if (!best) {
+    return null;
   }
-  return best;
+  const alternative = others.find(
+    ({ lonLat, rmsKm }) =>
+      rmsKm - best.rmsKm < limits.residualFraction * meanDistance &&
+      greatCircleKm(lonLat, best.lonLat) > limits.separationKm,
+  );
+  return { ...best, alternative: alternative?.lonLat ?? null };
 }

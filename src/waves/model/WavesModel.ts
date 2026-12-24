@@ -22,6 +22,7 @@ import {
   stationsByDistance,
 } from "../../common/data/eventLibrary.js";
 import { TRAVEL_TIME_TABLE } from "../../common/data/generated/travelTimeData.js";
+import { AnswerPolicy } from "../../common/model/AnswerPolicy.js";
 import { TravelTimeCurve } from "../../common/model/TravelTimeCurve.js";
 import { TimeModel } from "../../common/TimeModel.js";
 import {
@@ -62,6 +63,10 @@ export class WavesModel implements TModel {
   public readonly eventDataProperty = new Property<SeismicEventData | null>(null);
   public readonly loadingProperty = new BooleanProperty(false);
   public readonly loadFailedProperty = new BooleanProperty(false);
+  /** True while the chosen event may not be replayed, because the replay shows its answer. */
+  public readonly replayWithheldProperty = new BooleanProperty(false);
+  /** Decides which events are withheld. */
+  public readonly answerPolicy: AnswerPolicy;
   /** Stations of the chosen event, nearest first. */
   public readonly stationsProperty: TReadOnlyProperty<readonly StationSummary[]>;
   /** Seconds after the origin time; the play/pause state and speed live here too. */
@@ -90,10 +95,16 @@ export class WavesModel implements TModel {
   private loadToken = 0;
   private readonly disposeLinks: () => void;
 
-  /** @param initialEventKey - catalog key of the event to open on (and reset to); the first event when null */
-  public constructor(initialEventKey: string | null = null) {
+  /**
+   * @param initialEventKey - catalog key of the event to open on (and reset to); the first event when null
+   * @param answerPolicy - which events' answers are withheld; an event that is withheld is opened on only
+   *   when every event is
+   */
+  public constructor(initialEventKey: string | null = null, answerPolicy = new AnswerPolicy()) {
     this.events = catalogEvents();
-    const first = startEvent(this.events, initialEventKey);
+    this.answerPolicy = answerPolicy;
+    const replayable = this.events.filter((event) => !answerPolicy.withholds(event));
+    const first = startEvent(replayable.length > 0 ? replayable : this.events, initialEventKey);
     if (!first) {
       throw new Error("SeismologyLab requires at least one event");
     }
@@ -120,6 +131,13 @@ export class WavesModel implements TModel {
 
     const select = (event: SeismicEventSummary) => this.selectEvent(event);
     this.eventProperty.link(select);
+    const updateWithheld = () => {
+      const event = this.eventProperty.value;
+      if (answerPolicy.withholds(event) !== this.replayWithheldProperty.value) {
+        this.selectEvent(event);
+      }
+    };
+    answerPolicy.allowRevealProperty.lazyLink(updateWithheld);
     // Pressing play at the end replays from the origin time.
     const rewind = (playing: boolean) => {
       if (playing && this.isFinished) {
@@ -130,6 +148,7 @@ export class WavesModel implements TModel {
     this.timer.isPlayingProperty.lazyLink(rewind);
     this.disposeLinks = () => {
       this.eventProperty.unlink(select);
+      answerPolicy.allowRevealProperty.unlink(updateWithheld);
       this.timer.isPlayingProperty.unlink(rewind);
       for (const property of [
         pRadiusProperty,
@@ -203,6 +222,7 @@ export class WavesModel implements TModel {
       this.eventDataProperty,
       this.loadingProperty,
       this.loadFailedProperty,
+      this.replayWithheldProperty,
       this.autoPauseProperty,
       this.holdingProperty,
     ]) {
@@ -260,6 +280,12 @@ export class WavesModel implements TModel {
     this.timer.timeProperty.reset();
     this.timer.isPlayingProperty.value = false;
     this.loadFailedProperty.value = false;
+    this.replayWithheldProperty.value = this.answerPolicy.withholds(summary);
+    if (this.replayWithheldProperty.value) {
+      this.loadingProperty.value = false;
+      this.eventDataProperty.value = null;
+      return;
+    }
     const ready = loadedEvent(summary);
     this.eventDataProperty.value = ready ?? null;
     this.loadingProperty.value = !ready;

@@ -48,7 +48,7 @@ export class WavesScreenView extends ScreenView {
     const { layoutBounds } = this;
 
     // ── Top bar ───────────────────────────────────────────────────────────────
-    const comboBox = createEventComboBox(model.eventProperty, model.events, this);
+    const comboBox = createEventComboBox(model.eventProperty, model.events, this, model.answerPolicy);
     const autoPauseCheckbox = labCheckbox(model.autoPauseProperty, waveStrings.autoPauseStringProperty);
     const topBar = new HBox({ spacing: 18, children: [comboBox, autoPauseCheckbox], left: STACK.X, top: 10 });
 
@@ -60,6 +60,10 @@ export class WavesScreenView extends ScreenView {
     const chart = new ArrivalChartNode(model, RIGHT_COLUMN.WIDTH, CHART_HEIGHT);
     chart.left = RIGHT_COLUMN.X;
     chart.top = map.bottom + 6;
+    // The chart's axes alone would show how far the farthest station is.
+    model.replayWithheldProperty.link((withheld) => {
+      chart.visible = !withheld;
+    });
 
     // ── Bottom bar: time controls, clock, replay, reset ───────────────────────
     const waveformsReadyProperty = new DerivedProperty([model.eventDataProperty], (event) => event !== null);
@@ -153,7 +157,7 @@ export class WavesScreenView extends ScreenView {
     this.addChild(topBar);
 
     const traversal = new Node({
-      pdomOrder: [comboBox, autoPauseCheckbox, timeControl, replayButton, resetAllButton],
+      pdomOrder: [comboBox, autoPauseCheckbox, stack.status, timeControl, replayButton, resetAllButton],
     });
     this.addChild(traversal);
   }

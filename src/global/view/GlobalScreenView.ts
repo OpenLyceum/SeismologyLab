@@ -42,7 +42,7 @@ export class GlobalScreenView extends ScreenView {
     });
     buildLabScreen(this, model.shared, {
       mapHeight: RIGHT_COLUMN.MAP_HEIGHT_GLOBAL,
-      allowRevealProperty: preferences.allowRevealProperty,
+      answerPolicy: preferences.answerPolicy,
       belowMap: chart,
       belowMapControls: [],
       extraCheckboxes: [

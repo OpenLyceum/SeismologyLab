@@ -129,6 +129,11 @@ const SeismologyLabColors = {
     default: "#ff8a65",
     projector: "#d84315",
   }),
+  /** S–P travel-time curve: the one students read distance from, so distinct from P and S. */
+  sMinusPCurveColorProperty: new ProfileColorProperty(SeismologyLabNamespace, "sMinusPCurve", {
+    default: "#ffeb3b",
+    projector: "#1a1a2e",
+  }),
   /** Waves screen: the shaded S–P gap on a trace, once both waves have arrived. */
   sMinusPBandColorProperty: new ProfileColorProperty(SeismologyLabNamespace, "sMinusPBand", {
     default: "rgba(255,235,59,0.14)",

@@ -39,3 +39,23 @@ it("shows stations once an unloaded event arrives and ignores a load that resolv
   );
   model.dispose();
 });
+
+it("resets while an event is loading, back to the first event's stations", async () => {
+  const [first] = catalogEvents("regional");
+  // Tests run in random order: use an event no other test here loads.
+  const slow = catalogEvents("regional").at(-1)!;
+  await loadEvent(first!);
+  const model = new SeismologyLabModel("regional", catalogEvents(), Tandem.OPT_OUT);
+  model.eventProperty.value = slow;
+  expect(model.loadingProperty.value).toBe(true);
+  model.reset();
+  await loadEvent(slow);
+  await Promise.resolve();
+  expect(model.eventProperty.value).toBe(first);
+  expect(model.loadingProperty.value).toBe(false);
+  expect(model.stationsProperty.value.map(({ data }) => data.code).sort()).toEqual(
+    first!.stations.map(({ code }) => code).sort(),
+  );
+  expect(model.timeWindowProperty.value.equals(model.fullTimeWindow)).toBe(true);
+  model.dispose();
+});

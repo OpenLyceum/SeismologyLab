@@ -1,11 +1,16 @@
+import { BooleanProperty } from "scenerystack/axon";
+import { Display, Node } from "scenerystack/scenery";
 import { Tandem } from "scenerystack/tandem";
 import { beforeAll, describe, expect, it } from "vitest";
 import { catalogEvents, loadEvent, startEvent } from "../src/common/data/eventLibrary.js";
+import { AnswerPolicy } from "../src/common/model/AnswerPolicy.js";
 import { SeismologyLabModel } from "../src/common/model/SeismologyLabModel.js";
 import { CheckPanel } from "../src/common/view/CheckPanel.js";
+import { createEventComboBox } from "../src/common/view/LabControlBar.js";
 import { SeismologyLabPreferencesModel } from "../src/preferences/SeismologyLabPreferencesModel.js";
 import seismologyLabQueryParameters from "../src/preferences/seismologyLabQueryParameters.js";
 import { WavesModel } from "../src/waves/model/WavesModel.js";
+import { WavesScreenView } from "../src/waves/view/WavesScreenView.js";
 
 const REGIONAL_KEY = "napa2014";
 const GLOBAL_KEY = "tohoku2011";
@@ -57,6 +62,78 @@ describe("query parameters and preferences", () => {
     preferences.allowRevealProperty.value = false;
     expect(panel.revealButton.visible).toBe(false);
     expect(panel.checkButton.visible).toBe(true);
+    model.dispose();
+  });
+
+  it("takes a revealed answer away when allowReveal is turned off, for good", () => {
+    const allowRevealProperty = new BooleanProperty(true);
+    const model = new SeismologyLabModel("regional", catalogEvents(), Tandem.OPT_OUT);
+    const panel = new CheckPanel(model, 340, allowRevealProperty);
+    const display = new Display(new Node({ children: [panel] }), { accessibility: true });
+    model.reveal();
+    expect(display.pdomRootElement?.textContent).toContain("USGS epicenter ");
+    allowRevealProperty.value = false;
+    expect(model.revealedProperty.value).toBe(false);
+    expect(display.pdomRootElement?.textContent).not.toContain("USGS epicenter ");
+    allowRevealProperty.value = true;
+    expect(model.revealedProperty.value).toBe(false);
+    display.dispose();
+    model.dispose();
+  });
+
+  it("withholds the assigned earthquake while allowReveal is off, or every one when none is assigned", () => {
+    const allowRevealProperty = new BooleanProperty(false);
+    const assigned = catalogEvents().find(({ key }) => key === REGIONAL_KEY)!;
+    const other = catalogEvents().find(({ key }) => key === GLOBAL_KEY)!;
+    const policy = new AnswerPolicy(allowRevealProperty, REGIONAL_KEY);
+    expect(policy.withholds(assigned)).toBe(true);
+    expect(policy.withholds(other)).toBe(false);
+    expect(new AnswerPolicy(allowRevealProperty).withholds(other)).toBe(true);
+    allowRevealProperty.value = true;
+    expect(policy.withholds(assigned)).toBe(false);
+  });
+
+  it("opens Waves on another earthquake and does not replay the assigned one", () => {
+    const allowRevealProperty = new BooleanProperty(false);
+    const waves = new WavesModel(REGIONAL_KEY, new AnswerPolicy(allowRevealProperty, REGIONAL_KEY));
+    const assigned = waves.events.find(({ key }) => key === REGIONAL_KEY)!;
+    expect(waves.eventProperty.value.key).not.toBe(REGIONAL_KEY);
+    expect(waves.eventDataProperty.value).not.toBeNull();
+    const view = new WavesScreenView(waves, { tandem: Tandem.OPT_OUT });
+    const display = new Display(view, { accessibility: true });
+
+    waves.eventProperty.value = assigned;
+    expect(waves.replayWithheldProperty.value).toBe(true);
+    expect(waves.eventDataProperty.value).toBeNull();
+    waves.restart();
+    waves.stepForward();
+    expect(waves.timer.timeProperty.value).toBe(0);
+    expect(display.pdomRootElement?.textContent).toContain("it shows the answer");
+
+    allowRevealProperty.value = true;
+    expect(waves.replayWithheldProperty.value).toBe(false);
+    expect(waves.eventDataProperty.value?.key).toBe(REGIONAL_KEY);
+    waves.stepForward();
+    allowRevealProperty.value = false;
+    expect(waves.timer.timeProperty.value).toBe(0);
+    expect(waves.eventDataProperty.value).toBeNull();
+    display.dispose();
+    waves.dispose();
+  });
+
+  it("lists a withheld earthquake by number only", () => {
+    const allowRevealProperty = new BooleanProperty(false);
+    const model = new SeismologyLabModel("regional", catalogEvents(), Tandem.OPT_OUT, REGIONAL_KEY);
+    const listParent = new Node();
+    const policy = new AnswerPolicy(allowRevealProperty, REGIONAL_KEY);
+    const comboBox = createEventComboBox(model.eventProperty, model.events, listParent, policy);
+    const display = new Display(new Node({ children: [comboBox, listParent] }), { accessibility: true });
+    const number = catalogEvents().findIndex(({ key }) => key === REGIONAL_KEY) + 1;
+    expect(display.pdomRootElement?.textContent).toContain(`Earthquake ${number}`);
+    expect(display.pdomRootElement?.textContent).not.toContain("Napa");
+    allowRevealProperty.value = true;
+    expect(display.pdomRootElement?.textContent).toContain("Napa");
+    display.dispose();
     model.dispose();
   });
 });

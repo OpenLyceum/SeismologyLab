@@ -12,7 +12,7 @@ Students locate an earthquake's epicenter from P–S arrival-time differences on
 
 The student drags (or arrow-keys) P and S markers on each trace. Each S–P draws a distance circle on the map, and the student places the epicenter marker. **Check** reports the miss distance only. **Reveal** shows the USGS epicenter, the theoretical arrivals and the circles' least-squares best fit.
 
-Query parameters (`src/preferences/seismologyLabQueryParameters.ts`): `allowReveal` (also a Preferences → Simulation checkbox) hides Reveal for graded work; `earthquake=<catalog key>` picks the event Waves and the matching lab screen open on. See [`doc/implementation-notes.md`](doc/implementation-notes.md).
+Query parameters (`src/preferences/seismologyLabQueryParameters.ts`): `allowReveal` (also a Preferences → Simulation checkbox) hides Reveal for graded work, and `AnswerPolicy` then withholds the assigned earthquake (numbered label, no Waves replay; every earthquake when none is assigned); `earthquake=<catalog key>` picks the event Waves and the matching lab screen open on. See [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
 Physics, data provenance and non-claims are in [`doc/model.md`](doc/model.md). Architecture is in [`doc/implementation-notes.md`](doc/implementation-notes.md). Check any change that affects a number against those docs.
 
@@ -33,10 +33,12 @@ Physics, data provenance and non-claims are in [`doc/model.md`](doc/model.md). A
 | `src/common/model/DistanceModel.ts` | Regional (constant speeds) vs global (IASP91) S–P → distance |
 | `src/common/model/DistanceRule.ts` | `d = Δt·vP·vS/(vP − vS)` and its inverse |
 | `src/common/model/TravelTimeCurve.ts` | IASP91 table interpolation and S–P inversion |
-| `src/common/model/locateEpicenter.ts` | Least-squares epicenter on the sphere |
+| `src/common/model/locateEpicenter.ts` | Least-squares epicenter on the sphere, and a second near-crossing of the circles if there is one |
+| `src/common/model/AnswerPolicy.ts` | Which earthquakes' answers are withheld while Reveal is off |
 | `src/common/model/geodesy.ts` | Great-circle distance, destination point, azimuth |
 | `src/common/view/LabScreenLayout.ts` | Shared layout and parallel-DOM order for both screens |
-| `src/common/view/SeismogramStackNode.ts` | Rows, shared time axis, zoom / pan / fit |
+| `src/common/view/SeismogramStackNode.ts` | Rows, shared time axis, zoom / pan / fit, trace height |
+| `src/common/view/LoadStatusNode.ts` | Loading / failed / withheld message, on screen and in the parallel DOM |
 | `src/common/view/SeismogramRowNode.ts` | One trace (min/max envelope), readout, theoretical ticks |
 | `src/common/view/PickMarkerNode.ts` | Draggable / keyboard P or S marker |
 | `src/common/view/StationMapNode.ts` | Shared map base: land, graticule, stations, cached projection per event |
@@ -54,10 +56,10 @@ Physics, data provenance and non-claims are in [`doc/model.md`](doc/model.md). A
 
 ## Data
 
-- Add an event to `scripts/data/events.json` (`eventId` = ComCat ID), run `npm run build-data`, and keep it only if `tests/eventData.test.ts` passes. Magna 2020 (UU) was dropped: the station service returned no usable UU stations.
+- Add an event to `scripts/data/events.json` (`eventId` = ComCat ID), run `npm run build-data -- <key>` (named events only; without a key it rebuilds all), and keep it only if `tests/eventData.test.ts` passes. Magna 2020 (UU) was dropped: the station service returned no usable UU stations.
 - `npm run build-data` needs network access and Java (TauP 3.2.1 is downloaded into `.cache/`). Downloads are cached; delete `.cache/data/` to refresh.
 - `irisws/timeseries` and `irisws/traveltime` are **retired**. Use FDSN `dataselect` + `station`, routed per network (NC/BK → NCEDC, CI → SCEDC, the rest → EarthScope).
-- Regional stations are capped at 250 km on purpose. Beyond that Pn/Sn arrive first and the constant-speed rule underestimates distance by 35–80 km. `tests/eventData.test.ts` checks that answer-key picks relocate every event within 30 km (regional) or 250 km (global).
+- Regional stations are capped at 250 km on purpose. Beyond that Pn/Sn arrive first and the constant-speed rule underestimates distance by 35–80 km. `tests/eventData.test.ts` checks that answer-key picks relocate every event within 30 km (regional) or 250 km (global), and that every record is moving at its predicted P.
 
 ## Compliance carve-outs
 

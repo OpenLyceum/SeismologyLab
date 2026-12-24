@@ -1,3 +1,4 @@
+import { Range } from "scenerystack/dot";
 import { Tandem } from "scenerystack/tandem";
 import { expect, it } from "vitest";
 import { catalogEvents, loadEvent } from "../src/common/data/eventLibrary.js";
@@ -21,6 +22,8 @@ it("rebuilds and disposes stations, clears the guess and resets all controls", (
   expect(model.revealedProperty.value).toBe(false);
   model.showHorizontalProperty.value = true;
   model.showCirclesProperty.value = false;
+  model.traceGainLevelProperty.value = 3;
+  model.timeWindowProperty.value = new Range(0, 20);
   model.vpProperty.value = 7;
   model.vsProperty.value = 4;
   model.reset();
@@ -29,6 +32,7 @@ it("rebuilds and disposes stations, clears the guess and resets all controls", (
   expect(model.vsProperty.value).toBe(REGIONAL_VS_KM_S);
   expect(model.showHorizontalProperty.value).toBe(false);
   expect(model.showCirclesProperty.value).toBe(true);
+  expect(model.traceGainLevelProperty.value).toBe(0);
   expect(model.timeWindowProperty.value.equals(model.fullTimeWindow)).toBe(true);
   model.dispose();
 });
@@ -55,6 +59,13 @@ it.each(["regional", "global"] as const)(
       expect(model.checkResultProperty.value).toBe(expected);
     }
     expect(model.revealedProperty.value).toBe(false);
+
+    // Hiding the circles draws none, but neither blocks Check nor clears its result.
+    expect(model.drawnCircleCountProperty.value).toBe(3);
+    model.showCirclesProperty.value = false;
+    expect(model.drawnCircleCountProperty.value).toBe(0);
+    expect(model.canCheckProperty.value).toBe(true);
+    expect(model.checkResultProperty.value).toBe("far");
     model.dispose();
   },
 );

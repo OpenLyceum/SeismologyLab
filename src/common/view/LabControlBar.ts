@@ -12,6 +12,8 @@ import { Checkbox, ComboBox, type ComboBoxItem } from "scenerystack/sun";
 import { StringManager } from "../../i18n/StringManager.js";
 import SeismologyLabColors from "../../SeismologyLabColors.js";
 import type { SeismicEventSummary } from "../data/dataTypes.js";
+import { catalogEvents } from "../data/eventLibrary.js";
+import type { AnswerPolicy } from "../model/AnswerPolicy.js";
 import type { SeismologyLabModel } from "../model/SeismologyLabModel.js";
 import { LIGHT_SURFACE_TEXT_FILL, SEISMOLOGY_LAB_COMBO_BOX_OPTIONS } from "../SeismologyLabButtonOptions.js";
 import { fillPattern } from "./format.js";
@@ -28,21 +30,33 @@ export function labCheckbox(property: Property<boolean>, label: TReadOnlyPropert
   });
 }
 
-/** The earthquake chooser: one item per catalog event, labelled by magnitude, place and year. */
+/**
+ * The earthquake chooser: one item per catalog event, labelled by magnitude, place and year,
+ * or only by its number in the catalog while its answer is withheld.
+ */
 export function createEventComboBox(
   eventProperty: Property<SeismicEventSummary>,
   events: readonly SeismicEventSummary[],
   listParent: Node,
+  answerPolicy: AnswerPolicy,
 ): ComboBox<SeismicEventSummary> {
   const viewStrings = StringManager.getInstance().getViewStrings();
   const a11yStrings = StringManager.getInstance().getControlA11yStrings();
   const items: ComboBoxItem<SeismicEventSummary>[] = events.map((event) => {
-    const labelProperty = new DerivedProperty([viewStrings.eventPatternStringProperty], (pattern) =>
-      fillPattern(pattern, {
-        magnitude: toFixed(event.magnitude, 1),
-        place: event.place,
-        year: event.originIso.slice(0, 4),
-      }),
+    const labelProperty = new DerivedProperty(
+      [
+        viewStrings.eventPatternStringProperty,
+        viewStrings.eventWithheldStringProperty,
+        answerPolicy.allowRevealProperty,
+      ],
+      (pattern, withheldPattern) =>
+        answerPolicy.withholds(event)
+          ? fillPattern(withheldPattern, { number: catalogEvents().indexOf(event) + 1 })
+          : fillPattern(pattern, {
+              magnitude: toFixed(event.magnitude, 1),
+              place: event.place,
+              year: event.originIso.slice(0, 4),
+            }),
     );
     return {
       value: event,
@@ -62,9 +76,14 @@ export class LabControlBar extends HBox {
   public readonly comboBox: ComboBox<SeismicEventSummary>;
   public readonly checkboxes: Checkbox[];
 
-  public constructor(model: SeismologyLabModel, listParent: Node, extraCheckboxes: Checkbox[] = []) {
+  public constructor(
+    model: SeismologyLabModel,
+    listParent: Node,
+    answerPolicy: AnswerPolicy,
+    extraCheckboxes: Checkbox[] = [],
+  ) {
     const viewStrings = StringManager.getInstance().getViewStrings();
-    const comboBox = createEventComboBox(model.eventProperty, model.events, listParent);
+    const comboBox = createEventComboBox(model.eventProperty, model.events, listParent, answerPolicy);
 
     const checkboxes = [
       labCheckbox(model.showHorizontalProperty, viewStrings.showHorizontalStringProperty),

@@ -27,7 +27,10 @@ const seismologyLabQueryParameters = QueryStringMachine.getAll({
    * by default, so a student can check the USGS epicenter, the theoretical
    * arrivals and the best fit after working the problem. Turn it off for a
    * graded lab or a quiz, where Check (which reports only the miss distance)
-   * should be the only feedback. Also a preference (Preferences → Simulation).
+   * should be the only feedback. The `earthquake` assigned below then goes by a
+   * number instead of its name, and Waves (which shows the answer) does not replay
+   * it; with no `earthquake`, that applies to all of them. The link itself still
+   * holds the event's key. Also a preference (Preferences → Simulation).
    */
   allowReveal: {
     type: "boolean",
@@ -40,7 +43,8 @@ const seismologyLabQueryParameters = QueryStringMachine.getAll({
    * `ridgecrest2019`, `tohoku2011`; see `scripts/data/events.json`). The
    * Waves screen and whichever lab screen holds that event (Regional or
    * Global) open on it, and Reset All returns to it; the other lab screen
-   * keeps its first event. Lets a teacher assign one earthquake to the whole
+   * keeps its first event. (With `allowReveal=false`, Waves opens on another
+   * event.) Lets a teacher assign one earthquake to the whole
    * class from a single link. Omitted: every screen opens on its first event.
    */
   earthquake: {

@@ -6,7 +6,7 @@
  * the current time, so it fills in as the clock sweeps across. When a wave reaches a
  * station its P or S flag appears, and once both have arrived the S–P gap is shaded.
  */
-import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
+import { Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { ChartRectangle, ChartTransform, GridLineSet, TickLabelSet, TickMarkSet } from "scenerystack/bamboo";
 import { Range } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
@@ -16,6 +16,7 @@ import type { SeismicEventData, StationData } from "../../common/data/dataTypes.
 import { stationsByDistance } from "../../common/data/eventLibrary.js";
 import { decodeSamples } from "../../common/model/decodeSamples.js";
 import { formatDegrees, formatKm, formatSeconds, niceTimeSpacing } from "../../common/view/format.js";
+import { LoadStatusNode } from "../../common/view/LoadStatusNode.js";
 import { ROW_PITCH } from "../../common/view/SeismogramRowNode.js";
 import { BOLD_LABEL_FONT, SMALL_FONT, TICK_FONT } from "../../common/view/SeismologyLabFonts.js";
 import { type ColumnEnvelope, columnEnvelope, envelopePath, peakOf } from "../../common/view/traceShapes.js";
@@ -146,6 +147,8 @@ export class ArrivalTraceRowNode extends Node {
 export class ArrivalTraceStackNode extends Node {
   private readonly rowLayer = new Node();
   private rows: ArrivalTraceRowNode[] = [];
+  /** Loading, failure or withheld-replay message; the screen view puts it in the traversal order. */
+  public readonly status: LoadStatusNode;
 
   public constructor(model: WavesModel) {
     super({ isDisposable: false, x: STACK.X, y: STACK.Y });
@@ -185,27 +188,10 @@ export class ArrivalTraceStackNode extends Node {
       pickable: false,
     });
 
-    // ── Loading / failure message ─────────────────────────────────────────────
-    const statusProperty = new DerivedProperty(
-      [
-        model.loadingProperty,
-        model.loadFailedProperty,
-        viewStrings.loadingStringProperty,
-        viewStrings.loadFailedStringProperty,
-      ],
-      (loading, failed, loadingText, failedText) => (failed ? failedText : loading ? loadingText : ""),
-    );
-    const status = new Text(statusProperty, {
-      font: BOLD_LABEL_FONT,
-      fill: SeismologyLabColors.textColorProperty,
-      maxWidth: STACK.CHART_WIDTH,
-    });
-    statusProperty.link(() => {
-      status.centerX = CHART_X + STACK.CHART_WIDTH / 2;
-      status.centerY = (6 * ROW_PITCH) / 2;
-    });
+    // ── Loading / failure / withheld message ──────────────────────────────────────────
+    this.status = new LoadStatusNode(model, (6 * ROW_PITCH) / 2);
 
-    this.children = [this.rowLayer, axis, cursor, status];
+    this.children = [this.rowLayer, axis, cursor, this.status];
 
     let window = new Range(0, 1);
     const placeCursor = () => {
@@ -241,6 +227,8 @@ export class ArrivalTraceStackNode extends Node {
       axisTitle.centerX = STACK.CHART_WIDTH / 2;
       axisTitle.top = 16;
       cursor.setLine(0, -4, 0, bottom + 4);
+      // Without records the axis has nothing to measure, and its length would give away the last S.
+      axis.visible = event !== null;
       cursor.visible = event !== null;
       placeCursor();
     });

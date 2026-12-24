@@ -34,12 +34,14 @@ import { WavesScreen } from "./waves/WavesScreen.js";
 // Each screen opens on its first catalog event, or the ?earthquake event for its kind; fetch
 // those waveforms before the sim starts so no screen's first frame shows a loading message.
 // Other events load on demand.
-const firstEvents = Promise.all(
-  (["regional", "global"] as const).flatMap((kind) => {
-    const event = startEvent(catalogEvents(kind), seismologyLabQueryParameters.earthquake);
-    return event ? [loadEvent(event)] : [];
-  }),
-);
+const { allowReveal, earthquake } = seismologyLabQueryParameters;
+const startEvents = [
+  startEvent(catalogEvents("regional"), earthquake),
+  startEvent(catalogEvents("global"), earthquake),
+  // With Reveal off, Waves does not replay the assigned event and opens on the first other one.
+  allowReveal ? undefined : catalogEvents().find(({ key }) => key !== earthquake),
+];
+const firstEvents = Promise.all(startEvents.flatMap((event) => (event ? [loadEvent(event)] : [])));
 
 function launch(): void {
   const stringManager = StringManager.getInstance();
@@ -48,7 +50,7 @@ function launch(): void {
   const simPreferences = new SeismologyLabPreferencesModel(Tandem.ROOT.createTandem("preferences"));
 
   const screens = [
-    new WavesScreen({
+    new WavesScreen(simPreferences, {
       name: stringManager.getScreenNames().wavesStringProperty,
       tandem: Tandem.ROOT.createTandem("wavesScreen"),
       backgroundColorProperty: SeismologyLabColors.backgroundColorProperty,

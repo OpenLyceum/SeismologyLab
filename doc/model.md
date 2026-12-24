@@ -38,7 +38,9 @@ The defaults are textbook crustal averages. The rule is valid only while the dir
 
 **Waves replay.** The clock runs in seconds after the origin time at 8× real time for regional events and 60× for global ones, times the Slow (¼), Normal or Fast (2×) setting. Both kinds of event use the IASP91 curves at the catalog depth for the fronts: each ring is drawn where the first P- or S-family arrival reaches the surface at that moment, found by bisection on the travel-time table. The P and S flags on each record are the station's TauP arrival times, so a ring meets a station when its flag appears. Interpolating the 1° table puts a front within about 7 km of a regional station, and 18 km for the 47 km deep Anchorage event. Past 100°, the edge of the table, a ring is no longer drawn. The rings mark where each wave *surfaces*: at teleseismic distances the wave got there through the mantle, not along the surface.
 
-**Location.** The circles' best fit, `locateEpicenter`, minimizes Σ (great-circle distance to station − distance from S–P)² on the sphere. It uses Gauss–Newton with a numerical Jacobian, starting from a weighted station centroid and eight surrounding points so that it does not settle on the mirror solution of a three-station problem.
+**Location.** The circles' best fit, `locateEpicenter`, minimizes Σ (great-circle distance to station − distance from S–P)² on the sphere. It uses Gauss–Newton with a numerical Jacobian, starting from a weighted station centroid and eight surrounding points, and keeps the solution with the smallest residual.
+
+**Two crossings.** When three (rarely four) stations lie to one side of the epicenter or nearly in a line, a mirror point fits the circles almost as well, and the smaller residual can belong to the wrong one. With perfect picks, the worst choice of three stations puts the best fit about 200 km off for Mendocino 2024, and about 100 to 130 km off for Pawnee, Ferndale, Monte Cristo and Anchorage. The sim therefore reports a second solution when it is at least the "Excellent" distance from the first (25 km regional, 300 km global) and its rms residual is larger by less than 12 % (regional) or 3 % (global) of the mean station distance. The feedback then asks for another station, and Reveal gives both distances. With all six stations and accurate picks no event is ambiguous.
 
 ## Where the numbers come from
 
@@ -52,11 +54,11 @@ The defaults are textbook crustal averages. The rule is valid only while the dir
   4. decimate to 20 samples/s regional and 2 samples/s global;
   5. normalize each station so the larger of its two components peaks at 1, then quantize to 16 bits.
 
-  The display also rescales each trace to fill its row.
-- **Stations** are chosen automatically. Candidates are rejected for gaps, clipping, or a signal-to-noise ratio below 3 in a window around the theoretical S. The survivors are picked to spread around the epicenter in azimuth.
+  The display also rescales each trace so that its largest wave fills the row. At some regional stations P is then only 1 to 3 % of the row, so the height control draws the traces up to 16 times taller and clips the larger waves. On the default Ridgecrest event, picking P where it first becomes visible misses by about 27 km at ×1 and 10 km at ×16.
+- **Stations** are chosen automatically. Candidates are rejected for gaps, clipping, a signal-to-noise ratio below 3 in a window around the theoretical S, or no clear motion at the theoretical P (a ratio below 3 regional, 2 global). The last test removes records whose channel or clock is faulty. The survivors are picked to spread around the epicenter in azimuth.
 - **Theoretical arrivals** (shown after Reveal, and used by the tests) are IASP91 times from TauP 3.2.1 at the true distance and depth.
 - **Coastlines** are Natural Earth land polygons: 1:110m for the world map and outside a regional event's data box, 1:50m inside it.
-- **Freezing and refreshing.** All of the above is fetched once by `npm run build-data` (`scripts/build-data.ts`, inputs in `scripts/data/events.json`) and committed under `src/common/data/generated/`; the bundled data was last regenerated on 2026-11-25. The sim never contacts a server at runtime. To refresh or add an event, edit `events.json`, delete `.cache/data/` to force fresh downloads, and rerun the script (it needs network access and Java).
+- **Freezing and refreshing.** All of the above is fetched once by `npm run build-data` (`scripts/build-data.ts`, inputs in `scripts/data/events.json`) and committed under `src/common/data/generated/`; the bundled data was last regenerated in full on 2026-11-25, and for Pawnee and Mandalay on 2026-12-23. The sim never contacts a server at runtime. To refresh or add an event, edit `events.json`, delete `.cache/data/` to force fresh downloads, and rerun the script (it needs network access and Java).
 
 ## Simplifications and assumptions
 

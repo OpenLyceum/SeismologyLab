@@ -18,7 +18,7 @@ import type { LonLat } from "../model/geodesy.js";
 import type { SeismologyLabModel } from "../model/SeismologyLabModel.js";
 import { fillPattern, formatDegrees, formatKm } from "./format.js";
 import type { MapProjection } from "./MapProjection.js";
-import { circleShape, lonOffsets } from "./mapShapes.js";
+import { circleShape } from "./mapShapes.js";
 import { SMALL_FONT } from "./SeismologyLabFonts.js";
 import { StationMapNode } from "./StationMapNode.js";
 
@@ -148,7 +148,6 @@ export class EpicenterMapNode extends Node {
     const model = this.model;
     const event = model.eventProperty.value;
     const projection = this.projection;
-    const offsets = lonOffsets(model.kind === "global");
     const disposers: (() => void)[] = [];
 
     // ── Distance circles ──────────────────────────────────────────────────────
@@ -162,7 +161,7 @@ export class EpicenterMapNode extends Node {
         [record.distanceKmProperty, record.circleVisibleProperty, model.showCirclesProperty],
         (distance, visible, showCircles) => {
           circle.visible = distance !== null && visible && showCircles;
-          circle.shape = distance === null ? null : circleShape(center, distance, projection, offsets);
+          circle.shape = distance === null ? null : circleShape(center, distance, projection);
         },
       );
       disposers.push(() => visibility.dispose());
@@ -175,10 +174,14 @@ export class EpicenterMapNode extends Node {
       stroke: SeismologyLabColors.chartBackgroundColorProperty,
       translation: projection.toViewWrapped([event.lon, event.lat]),
     });
-    const bestFit = new Path(new Shape().moveTo(0, -7).lineTo(7, 0).lineTo(0, 7).lineTo(-7, 0).close(), {
-      stroke: SeismologyLabColors.bestFitColorProperty,
-      lineWidth: 2,
-    });
+    // Two diamonds: the second marks the other crossing when the circles have two.
+    const diamond = () =>
+      new Path(new Shape().moveTo(0, -7).lineTo(7, 0).lineTo(0, 7).lineTo(-7, 0).close(), {
+        stroke: SeismologyLabColors.bestFitColorProperty,
+        lineWidth: 2,
+      });
+    const bestFit = diamond();
+    const alternativeFit = diamond();
     const missLine = new Line(0, 0, 0, 0, {
       stroke: SeismologyLabColors.truthColorProperty,
       lineDash: [5, 4],
@@ -188,14 +191,19 @@ export class EpicenterMapNode extends Node {
     const missLabelProperty: TReadOnlyProperty<string> = new DerivedProperty([model.misfitKmProperty], (misfit) =>
       misfit === null ? "" : `${formatKm(misfit)} km`,
     );
-    const overlay = new Node({ children: [missLine, bestFit, truth, missText], pickable: false });
+    const overlay = new Node({ children: [missLine, bestFit, alternativeFit, truth, missText], pickable: false });
     const overlayLink = Multilink.multilink(
       [model.revealedProperty, model.guessProperty, model.bestFitProperty, missLabelProperty],
       (revealed, guess, fit, missLabel) => {
         overlay.visible = revealed;
-        bestFit.visible = fit !== null;
-        if (fit) {
-          bestFit.translation = projection.toViewWrapped(fit.lonLat);
+        for (const [node, point] of [
+          [bestFit, fit?.lonLat],
+          [alternativeFit, fit?.alternative],
+        ] as const) {
+          node.visible = Boolean(point);
+          if (point) {
+            node.translation = projection.toViewWrapped(point);
+          }
         }
         missLine.visible = guess !== null;
         missText.visible = guess !== null;

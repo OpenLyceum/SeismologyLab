@@ -5,12 +5,12 @@
  * left, map / screen-specific panel / check panel on the right, Reset All bottom-right —
  * and keeps the parallel-DOM order in step with the rebuilt seismogram rows.
  */
-import type { TReadOnlyProperty } from "scenerystack/axon";
 import { Node } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import type { ScreenView } from "scenerystack/sim";
 import type { Checkbox } from "scenerystack/sun";
 import { RIGHT_COLUMN, SCREEN_VIEW_MARGIN, STACK } from "../../SeismologyLabConstants.js";
+import type { AnswerPolicy } from "../model/AnswerPolicy.js";
 import type { SeismologyLabModel } from "../model/SeismologyLabModel.js";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../SeismologyLabButtonOptions.js";
 import { CheckPanel } from "./CheckPanel.js";
@@ -20,8 +20,8 @@ import { SeismogramStackNode } from "./SeismogramStackNode.js";
 
 export type LabScreenLayoutOptions = {
   readonly mapHeight: number;
-  /** Whether the Reveal answer button is offered (Preferences → Simulation). */
-  readonly allowRevealProperty: TReadOnlyProperty<boolean>;
+  /** Whether Reveal is offered, and which earthquakes go unnamed (Preferences → Simulation). */
+  readonly answerPolicy: AnswerPolicy;
   /** Screen-specific node placed under the map (wave speeds, travel-time chart). */
   readonly belowMap: Node;
   /** Its keyboard-reachable parts, in traversal order. */
@@ -38,7 +38,7 @@ export function buildLabScreen(
 ): void {
   const { layoutBounds } = screenView;
 
-  const controlBar = new LabControlBar(model, screenView, options.extraCheckboxes);
+  const controlBar = new LabControlBar(model, screenView, options.answerPolicy, options.extraCheckboxes);
   controlBar.left = STACK.X;
   controlBar.top = 10;
 
@@ -62,7 +62,11 @@ export function buildLabScreen(
     bottom: layoutBounds.maxY - SCREEN_VIEW_MARGIN,
   });
 
-  const checkPanel = new CheckPanel(model, resetAllButton.left - 12 - RIGHT_COLUMN.X, options.allowRevealProperty);
+  const checkPanel = new CheckPanel(
+    model,
+    resetAllButton.left - 12 - RIGHT_COLUMN.X,
+    options.answerPolicy.allowRevealProperty,
+  );
   checkPanel.left = RIGHT_COLUMN.X;
   checkPanel.top = options.belowMap.bottom + 10;
 
@@ -80,7 +84,7 @@ export function buildLabScreen(
     traversal.pdomOrder = [
       controlBar.comboBox,
       ...controlBar.checkboxes,
-      ...stack.markerNodes,
+      ...stack.recordNodes,
       ...stack.controls,
       map.guessNode,
       ...options.belowMapControls,

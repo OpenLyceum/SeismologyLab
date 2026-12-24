@@ -8,7 +8,9 @@
   "view": {
     "earthquake": "Earthquake",
     "eventPattern": "M{{magnitude}} · {{place}} ({{year}})",
+    "eventWithheld": "Earthquake {{number}}",
     "timeAxis": "Time after the earthquake (s)",
+    "traceGain": "Height ×{{gain}}",
     "showHorizontal": "Horizontal component",
     "showCircles": "Distance circles",
     "showTravelTimes": "Travel-time curves",
@@ -28,8 +30,10 @@
     "feedbackGood": "Excellent — within {{distance}} km of the USGS epicenter.",
     "feedbackFair": "Close — {{distance}} km from the USGS epicenter. Refine your picks.",
     "feedbackFar": "Not yet — {{distance}} km away. Check your S picks and the circle crossing.",
+    "feedbackAmbiguous": "The circles nearly meet at two points: pick another station to tell which is right.",
     "answer": "USGS epicenter {{lat}}°, {{lon}}° · depth {{depth}} km",
     "bestFit": "Best fit of your circles: {{distance}} km from the USGS epicenter.",
+    "bestFitAmbiguous": "Your circles meet near two points, {{distance}} km and {{other}} km away.",
     "globalDepthNote": "Global distances use the IASP91 curve at the catalog depth ({{depth}} km).",
     "travelTimeDistance": "Distance (°)",
     "travelTimeMinutes": "Travel time (min)",
@@ -51,7 +55,8 @@
       "arrivalChartKm": "Distance from epicenter (km)",
       "arrivalChartDegrees": "Distance from epicenter (°)",
       "sMinusPGap": "S–P",
-      "epicenter": "Epicenter"
+      "epicenter": "Epicenter",
+      "withheld": "The replay of this earthquake is turned off because it shows the answer."
     }
   },
   "a11y": {
@@ -85,9 +90,15 @@
     "common": {
       "pMarker": "P arrival, station {{station}}",
       "sMarker": "S arrival, station {{station}}",
+      "placedMarker": "{{name}}, at {{time}} seconds",
       "markerHelp": "Use the left and right arrow keys to move the marker. Hold Shift for fine steps.",
       "markerValue": "{{time}} seconds after the earthquake",
       "distanceResponse": "S minus P is {{interval}} seconds, so station {{station}} is about {{distance}} kilometres from the epicenter.",
+      "rowUnpicked": "Station {{station}}: P and S are not picked yet.",
+      "rowPOnly": "Station {{station}}: P is at {{p}} seconds. S is not picked yet.",
+      "rowSOnly": "Station {{station}}: S is at {{s}} seconds. P is not picked yet.",
+      "rowPicked": "Station {{station}}: P is at {{p}} seconds and S at {{s}} seconds. S minus P is {{interval}} seconds, which gives a distance of about {{distance}} kilometres.",
+      "rowNoDistance": "Station {{station}}: P is at {{p}} seconds and S at {{s}} seconds. S minus P is {{interval}} seconds, which gives no distance.",
       "epicenterMarker": "Epicenter marker",
       "epicenterHelp": "Use the arrow keys to move the marker on the map. Hold Shift for fine steps.",
       "epicenterValue": "Latitude {{lat}} degrees, longitude {{lon}} degrees",
@@ -95,11 +106,16 @@
       "later": "Pan later",
       "fit": "Show the whole record",
       "zoom": "Zoom seismograms",
+      "traceGain": "Seismogram height",
+      "traceGainIncrease": "Taller waves",
+      "traceGainDecrease": "Shorter waves",
+      "traceGainResponse": "Wave height times {{gain}}",
       "earthquake": "Earthquake"
     }
   },
   "preferences": {
     "title": "Simulation",
-    "allowReveal": "Show the “Reveal answer” button on the Regional and Global screens"
+    "allowReveal": "Show the “Reveal answer” button on the Regional and Global screens",
+    "allowRevealNote": "When this is off, answers already shown are cleared. The assigned earthquake (any earthquake, if the link names none) is listed by number, and Waves does not replay it."
   }
 }

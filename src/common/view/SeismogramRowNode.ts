@@ -3,9 +3,10 @@
  *
  * One station's record: its label, a min/max envelope of the selected component on a
  * bamboo chart sharing the stack's time window, the P and S pick markers, the S–P →
- * distance readout and, after reveal, the theoretical IASP91 arrival ticks.
+ * distance readout and, after reveal, the theoretical IASP91 arrival ticks. In the parallel
+ * DOM the row is a paragraph with its picks and distance, followed by the two markers.
  */
-import { DerivedProperty, Multilink, PatternStringProperty } from "scenerystack/axon";
+import { DerivedProperty, Multilink, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { ChartRectangle, ChartTransform, GridLineSet } from "scenerystack/bamboo";
 import { Range } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
@@ -22,6 +23,8 @@ import { BOLD_LABEL_FONT, SMALL_FONT } from "./SeismologyLabFonts.js";
 import { columnEnvelope, envelopePath, peakOf } from "./traceShapes.js";
 
 export class SeismogramRowNode extends Node {
+  /** The readout paragraph and the two markers, in traversal order. */
+  public readonly traversalNodes: readonly Node[];
   private readonly disposeRow: () => void;
 
   public constructor(record: StationRecord, model: SeismologyLabModel, color: TColor) {
@@ -114,7 +117,35 @@ export class SeismogramRowNode extends Node {
     const readoutBackground = new Rectangle(0, 0, 1, 1, 3, 3, {
       fill: SeismologyLabColors.readoutBackgroundColorProperty,
     });
-    const readout = new Node({ children: [readoutBackground, readoutText], pickable: false });
+    const summaryProperty = new DerivedProperty(
+      [
+        record.pPickProperty,
+        record.sPickProperty,
+        record.distanceKmProperty,
+        a11yStrings.rowUnpickedStringProperty,
+        a11yStrings.rowPOnlyStringProperty,
+        a11yStrings.rowSOnlyStringProperty,
+        a11yStrings.rowPickedStringProperty,
+        a11yStrings.rowNoDistanceStringProperty,
+      ],
+      (p, s, distance, unpicked, pOnly, sOnly, picked, noDistance) => {
+        const pattern =
+          p === null ? (s === null ? unpicked : sOnly) : s === null ? pOnly : distance === null ? noDistance : picked;
+        return fillPattern(pattern, {
+          station: stationName,
+          p: p === null ? "" : formatSeconds(p, isGlobal),
+          s: s === null ? "" : formatSeconds(s, isGlobal),
+          interval: p === null || s === null ? "" : formatSeconds(s - p, isGlobal),
+          distance: distance === null ? "" : formatKm(distance),
+        });
+      },
+    );
+    const readout = new Node({
+      children: [readoutBackground, readoutText],
+      pickable: false,
+      tagName: "p",
+      innerContent: summaryProperty,
+    });
     const layoutReadout = () => {
       readoutBackground.setRect(0, 0, readoutText.width + 8, readoutText.height + 2);
       readoutText.left = 4;
@@ -129,6 +160,16 @@ export class SeismogramRowNode extends Node {
     const steps = PICK_KEYBOARD_STEP_SECONDS[model.kind];
     const pNameProperty = new PatternStringProperty(a11yStrings.pMarkerStringProperty, { station: stationName });
     const sNameProperty = new PatternStringProperty(a11yStrings.sMarkerStringProperty, { station: stationName });
+
+    // A placed marker's name ends with its time, so returning to it says where it is.
+    const markerName = (nameProperty: TReadOnlyProperty<string>, pickProperty: TReadOnlyProperty<number | null>) =>
+      new DerivedProperty(
+        [nameProperty, pickProperty, a11yStrings.placedMarkerStringProperty],
+        (name, time, placedPattern) =>
+          time === null ? name : fillPattern(placedPattern, { name, time: formatSeconds(time, isGlobal) }),
+      );
+    const pMarkerNameProperty = markerName(pNameProperty, record.pPickProperty);
+    const sMarkerNameProperty = markerName(sNameProperty, record.sPickProperty);
 
     const announce = (marker: Node, time: number | null) => {
       if (time !== null) {
@@ -158,7 +199,7 @@ export class SeismogramRowNode extends Node {
       steps,
       color: SeismologyLabColors.pWaveColorProperty,
       label: viewStrings.pMarkerStringProperty,
-      accessibleName: pNameProperty,
+      accessibleName: pMarkerNameProperty,
       accessibleHelpText: a11yStrings.markerHelpStringProperty,
       onUserMove: () => announce(pMarker, record.pPickProperty.value),
     });
@@ -172,7 +213,7 @@ export class SeismogramRowNode extends Node {
       steps,
       color: SeismologyLabColors.sWaveColorProperty,
       label: viewStrings.sMarkerStringProperty,
-      accessibleName: sNameProperty,
+      accessibleName: sMarkerNameProperty,
       accessibleHelpText: a11yStrings.markerHelpStringProperty,
       onUserMove: () => announce(sMarker, record.sPickProperty.value),
     });
@@ -182,6 +223,7 @@ export class SeismogramRowNode extends Node {
       children: [background, plotLayer, readout, pMarker, sMarker],
     });
     this.children = [label, chart];
+    this.traversalNodes = [readout, pMarker, sMarker];
 
     // ── Updates ───────────────────────────────────────────────────────────────
     const verticalPeak = peakOf(record.vertical);
@@ -191,6 +233,7 @@ export class SeismogramRowNode extends Node {
       transform.setModelXRange(window.copy());
       grid.setSpacing(niceTimeSpacing(window.getLength()));
       const horizontal = model.showHorizontalProperty.value;
+      const gain = 2 ** model.traceGainLevelProperty.value;
       const envelope = columnEnvelope(
         horizontal ? record.horizontal : record.vertical,
         data.sampleRate,
@@ -199,7 +242,11 @@ export class SeismogramRowNode extends Node {
         STACK.CHART_WIDTH,
         horizontal ? horizontalPeak : verticalPeak,
       );
-      trace.shape = envelopePath(envelope, (value) => transform.modelToViewY(value));
+      trace.shape = envelopePath(envelope, (value) => {
+        // Taller drawings run off the row; keep the clipped part of the path short.
+        const drawn = Math.max(-2, Math.min(2, value * gain));
+        return transform.modelToViewY(drawn);
+      });
       channelText.string = horizontal ? data.horizontalChannel : data.verticalChannel;
       channelText.left = 0;
       channelText.top = nameText.bottom + 2;
@@ -216,7 +263,10 @@ export class SeismogramRowNode extends Node {
         STACK.CHART_HEIGHT,
       );
     };
-    const windowMultilink = Multilink.multilink([model.timeWindowProperty, model.showHorizontalProperty], redraw);
+    const windowMultilink = Multilink.multilink(
+      [model.timeWindowProperty, model.showHorizontalProperty, model.traceGainLevelProperty],
+      redraw,
+    );
     const revealListener = (revealed: boolean) => {
       theoreticalP.visible = revealed;
       theoreticalS.visible = revealed;
@@ -229,20 +279,18 @@ export class SeismogramRowNode extends Node {
       readoutText.boundsProperty.unlink(layoutReadout);
       pMarker.dispose();
       sMarker.dispose();
+      pMarkerNameProperty.dispose();
+      sMarkerNameProperty.dispose();
       pNameProperty.dispose();
       sNameProperty.dispose();
       readoutText.dispose();
+      readout.dispose();
+      summaryProperty.dispose();
       readoutProperty.dispose();
       nameText.dispose();
       grid.dispose();
       background.dispose();
     };
-  }
-
-  /** The two markers, in keyboard order. */
-  public get focusableMarkers(): Node[] {
-    const chart = this.children[1];
-    return chart ? chart.children.filter((child) => child instanceof PickMarkerNode) : [];
   }
 
   public override dispose(): void {

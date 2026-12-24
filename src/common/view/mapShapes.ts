@@ -21,7 +21,7 @@ export function projectionForEvent(event: SeismicEventSummary, width: number, he
   return new MapProjection(box, width, height, false);
 }
 
-/** Longitude copies to draw: the world map repeats land and circles one turn either side of the seam. */
+/** Longitude copies of the land to draw: the world map repeats it one turn either side of the seam. */
 export function lonOffsets(isGlobal: boolean): readonly number[] {
   return isGlobal ? [-360, 0, 360] : [0];
 }
@@ -55,14 +55,10 @@ function appendRing(shape: Shape, ring: readonly number[], projection: MapProjec
 
 /**
  * A small circle on the sphere (a distance circle or a wavefront) as one continuous
- * polyline whose longitude is unwrapped (it may run past ±180°), drawn at each offset.
+ * polyline whose longitude is unwrapped (it may run past ±180°). A circle around a pole runs
+ * through a full turn, so it is repeated at every whole turn that reaches the visible box.
  */
-export function circleShape(
-  center: LonLat,
-  radiusKm: number,
-  projection: MapProjection,
-  offsets: readonly number[],
-): Shape {
+export function circleShape(center: LonLat, radiusKm: number, projection: MapProjection): Shape {
   const points: LonLat[] = [];
   let previousLon = projection.wrapLon(center[0]);
   for (let bearing = 0; bearing <= 360; bearing += 2) {
@@ -71,8 +67,13 @@ export function circleShape(
     points.push([unwrapped, lat]);
     previousLon = unwrapped;
   }
+  const lons = points.map(([lon]) => lon);
+  const [west, , east] = projection.box;
+  const firstTurn = Math.ceil((west - Math.max(...lons)) / 360);
+  const lastTurn = Math.floor((east - Math.min(...lons)) / 360);
   const shape = new Shape();
-  for (const offset of offsets) {
+  for (let turn = firstTurn; turn <= lastTurn; turn++) {
+    const offset = 360 * turn;
     points.forEach(([lon, lat], index) => {
       const x = projection.toViewX(lon + offset);
       const y = projection.toViewY(lat);

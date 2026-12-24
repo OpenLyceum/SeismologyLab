@@ -11,6 +11,9 @@ import type { LonLat } from "../model/geodesy.js";
 
 export type LonLatBox = readonly [west: number, south: number, east: number, north: number];
 
+/** Gap kept from the left and right edges (px): on the world map they are the same meridian. */
+const EDGE_INSET = 0.01;
+
 export class MapProjection {
   public readonly viewBounds: Bounds2;
   public readonly box: LonLatBox;
@@ -59,11 +62,16 @@ export class MapProjection {
     return new Vector2(this.toViewX(this.wrapLon(lonLat[0])), this.toViewY(lonLat[1]));
   }
 
-  /** Inverse mapping, clamped to the visible map; longitude normalized to [−180, 180). */
+  /**
+   * Inverse mapping, clamped to the visible map (just inside its sides, so that a point at
+   * one does not wrap to the other) and to the poles; longitude normalized to [−180, 180).
+   */
   public toLonLat(point: Vector2): LonLat {
     const clamped = this.viewBounds.closestPointTo(point);
-    const lon = (clamped.x - this.offsetX) / (this.lonScale * this.scale);
-    return [((((lon + 180) % 360) + 360) % 360) - 180, (this.offsetY - clamped.y) / this.scale];
+    const x = Math.max(EDGE_INSET, Math.min(this.viewBounds.maxX - EDGE_INSET, clamped.x));
+    const lat = (this.offsetY - clamped.y) / this.scale;
+    const lon = (x - this.offsetX) / (this.lonScale * this.scale);
+    return [((((lon + 180) % 360) + 360) % 360) - 180, Math.max(-90, Math.min(90, lat))];
   }
 }
 

@@ -10,7 +10,7 @@ import { Circle, HBox, Line, Node, Path, Text } from "scenerystack/scenery";
 import { StarShape } from "scenerystack/scenery-phet";
 import type { SeismicEventSummary } from "../../common/data/dataTypes.js";
 import { stationsByDistance } from "../../common/data/eventLibrary.js";
-import { circleShape, lonOffsets } from "../../common/view/mapShapes.js";
+import { circleShape } from "../../common/view/mapShapes.js";
 import { SMALL_FONT } from "../../common/view/SeismologyLabFonts.js";
 import { StationMapNode } from "../../common/view/StationMapNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -39,6 +39,10 @@ export class WavefrontMapNode extends Node {
       fill: SeismologyLabColors.truthColorProperty,
       stroke: SeismologyLabColors.chartBackgroundColorProperty,
       pickable: false,
+    });
+
+    model.replayWithheldProperty.link((withheld) => {
+      epicenter.visible = !withheld;
     });
 
     // ── Legend, in a strip under the map so it never hides a station ──────────
@@ -112,12 +116,7 @@ export class WavefrontMapNode extends Node {
       path.visible = radiusKm !== null && radiusKm > 0;
       path.shape =
         radiusKm !== null && radiusKm > 0
-          ? circleShape(
-              [event.lon, event.lat],
-              radiusKm,
-              base.projectionFor(event),
-              lonOffsets(event.kind === "global"),
-            )
+          ? circleShape([event.lon, event.lat], radiusKm, base.projectionFor(event))
           : null;
     };
     model.pRadiusKmProperty.link((radius) => ring(pRing, radius));

@@ -11,7 +11,7 @@ import { RectangularPushButton } from "scenerystack/sun";
 import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../../i18n/StringManager.js";
 import SeismologyLabColors from "../../SeismologyLabColors.js";
-import { greatCircleKm } from "../model/geodesy.js";
+import { greatCircleKm, type LonLat } from "../model/geodesy.js";
 import type { SeismologyLabModel } from "../model/SeismologyLabModel.js";
 import { FLAT_PANEL_PUSH_BUTTON_OPTIONS, LIGHT_SURFACE_TEXT_FILL } from "../SeismologyLabButtonOptions.js";
 import { SeismologyLabPanel } from "../SeismologyLabPanel.js";
@@ -23,7 +23,8 @@ export class CheckPanel extends SeismologyLabPanel {
   public readonly revealButton: RectangularPushButton;
 
   /**
-   * @param allowRevealProperty - whether the Reveal answer button is offered; always when omitted
+   * @param allowRevealProperty - whether the Reveal answer button is offered; always when omitted.
+   *   An answer already on screen is taken away when it turns false.
    */
   public constructor(model: SeismologyLabModel, width: number, allowRevealProperty?: TReadOnlyProperty<boolean>) {
     const strings = StringManager.getInstance().getViewStrings();
@@ -34,18 +35,24 @@ export class CheckPanel extends SeismologyLabPanel {
         model.checkResultProperty,
         model.misfitKmProperty,
         model.canCheckProperty,
+        model.needsAnotherStationProperty,
+        model.revealedProperty,
         strings.feedbackNoneStringProperty,
         strings.feedbackReadyStringProperty,
         strings.feedbackGoodStringProperty,
         strings.feedbackFairStringProperty,
         strings.feedbackFarStringProperty,
+        strings.feedbackAmbiguousStringProperty,
       ],
-      (result, misfit, canCheck, none, ready, good, fair, far) => {
-        if (result === "none" || misfit === null) {
-          return canCheck ? ready : none;
+      (result, misfit, canCheck, needsAnotherStation, revealed, none, ready, good, fair, far, ambiguous) => {
+        if (!canCheck || misfit === null) {
+          return none;
         }
-        const pattern = result === "good" ? good : result === "fair" ? fair : far;
-        return fillPattern(pattern, { distance: formatKm(misfit) });
+        const pattern = { none: ready, good, fair, far }[result];
+        const feedback = fillPattern(pattern, { distance: formatKm(misfit) });
+        // A second crossing explains a miss: a marker at the right one needs no warning, and the
+        // revealed answer names both points.
+        return needsAnotherStation && result !== "good" && !revealed ? `${feedback} ${ambiguous}` : feedback;
       },
     );
     const feedback = new RichText(feedbackProperty, {
@@ -63,9 +70,10 @@ export class CheckPanel extends SeismologyLabPanel {
         model.bestFitProperty,
         strings.answerStringProperty,
         strings.bestFitStringProperty,
+        strings.bestFitAmbiguousStringProperty,
         strings.globalDepthNoteStringProperty,
       ],
-      (revealed, event, fit, answerPattern, bestFit, depthNote) => {
+      (revealed, event, fit, answerPattern, bestFit, bestFitAmbiguous, depthNote) => {
         if (!revealed) {
           return model.kind === "global" ? fillPattern(depthNote, { depth: formatKm(event.depthKm) }) : "";
         }
@@ -77,7 +85,12 @@ export class CheckPanel extends SeismologyLabPanel {
           }),
         ];
         if (fit) {
-          lines.push(fillPattern(bestFit, { distance: formatKm(greatCircleKm(fit.lonLat, [event.lon, event.lat])) }));
+          const missKm = (point: LonLat) => formatKm(greatCircleKm(point, [event.lon, event.lat]));
+          lines.push(
+            fit.alternative
+              ? fillPattern(bestFitAmbiguous, { distance: missKm(fit.lonLat), other: missKm(fit.alternative) })
+              : fillPattern(bestFit, { distance: missKm(fit.lonLat) }),
+          );
         }
         return lines.join("<br>");
       },
@@ -111,6 +124,9 @@ export class CheckPanel extends SeismologyLabPanel {
     });
     allowRevealProperty?.link((allowReveal) => {
       revealButton.visible = allowReveal;
+      if (!allowReveal) {
+        model.hideAnswer();
+      }
     });
 
     const content = new VBox({

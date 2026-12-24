@@ -8,7 +8,9 @@
   "view": {
     "earthquake": "Séisme",
     "eventPattern": "M{{magnitude}} · {{place}} ({{year}})",
+    "eventWithheld": "Séisme {{number}}",
     "timeAxis": "Temps après le séisme (s)",
+    "traceGain": "Hauteur ×{{gain}}",
     "showHorizontal": "Composante horizontale",
     "showCircles": "Cercles de distance",
     "showTravelTimes": "Courbes de temps de parcours",
@@ -28,8 +30,10 @@
     "feedbackGood": "Excellent — à moins de {{distance}} km de l’épicentre de l’USGS.",
     "feedbackFair": "Proche — à {{distance}} km de l’épicentre de l’USGS. Affinez vos pointés.",
     "feedbackFar": "Pas encore — à {{distance}} km. Vérifiez vos pointés S et l’intersection des cercles.",
+    "feedbackAmbiguous": "Les cercles se croisent presque en deux points : pointez une autre station pour les départager.",
     "answer": "Épicentre USGS {{lat}}°, {{lon}}° · profondeur {{depth}} km",
     "bestFit": "Meilleur ajustement de vos cercles : à {{distance}} km de l’épicentre de l’USGS.",
+    "bestFitAmbiguous": "Deux croisements possibles : à {{distance}} km et {{other}} km de l’épicentre.",
     "globalDepthNote": "Les distances mondiales utilisent la courbe IASP91 à la profondeur du catalogue ({{depth}} km).",
     "travelTimeDistance": "Distance (°)",
     "travelTimeMinutes": "Temps de parcours (min)",
@@ -51,7 +55,8 @@
       "arrivalChartKm": "Distance à l’épicentre (km)",
       "arrivalChartDegrees": "Distance à l’épicentre (°)",
       "sMinusPGap": "S–P",
-      "epicenter": "Épicentre"
+      "epicenter": "Épicentre",
+      "withheld": "La reprise de ce séisme est désactivée, car elle montre la réponse."
     }
   },
   "a11y": {
@@ -85,9 +90,15 @@
     "common": {
       "pMarker": "Arrivée P, station {{station}}",
       "sMarker": "Arrivée S, station {{station}}",
+      "placedMarker": "{{name}}, à {{time}} secondes",
       "markerHelp": "Utilisez les flèches gauche et droite pour déplacer le marqueur. Maintenez Maj pour des pas fins.",
       "markerValue": "{{time}} secondes après le séisme",
       "distanceResponse": "S moins P vaut {{interval}} secondes : la station {{station}} est à environ {{distance}} kilomètres de l’épicentre.",
+      "rowUnpicked": "Station {{station}} : P et S ne sont pas encore pointées.",
+      "rowPOnly": "Station {{station}} : P est à {{p}} secondes. S n’est pas encore pointée.",
+      "rowSOnly": "Station {{station}} : S est à {{s}} secondes. P n’est pas encore pointée.",
+      "rowPicked": "Station {{station}} : P est à {{p}} secondes et S à {{s}} secondes. S moins P vaut {{interval}} secondes, soit une distance d’environ {{distance}} kilomètres.",
+      "rowNoDistance": "Station {{station}} : P est à {{p}} secondes et S à {{s}} secondes. S moins P vaut {{interval}} secondes, ce qui ne donne aucune distance.",
       "epicenterMarker": "Marqueur d’épicentre",
       "epicenterHelp": "Utilisez les flèches pour déplacer le marqueur sur la carte. Maintenez Maj pour des pas fins.",
       "epicenterValue": "Latitude {{lat}} degrés, longitude {{lon}} degrés",
@@ -95,11 +106,16 @@
       "later": "Plus tard",
       "fit": "Afficher tout l’enregistrement",
       "zoom": "Zoom des sismogrammes",
+      "traceGain": "Hauteur des sismogrammes",
+      "traceGainIncrease": "Ondes plus hautes",
+      "traceGainDecrease": "Ondes moins hautes",
+      "traceGainResponse": "Hauteur des ondes multipliée par {{gain}}",
       "earthquake": "Séisme"
     }
   },
   "preferences": {
     "title": "Simulation",
-    "allowReveal": "Afficher le bouton « Révéler la réponse » sur les écrans Régional et Mondial"
+    "allowReveal": "Afficher le bouton « Révéler la réponse » sur les écrans Régional et Mondial",
+    "allowRevealNote": "Si cette option est désactivée, les réponses déjà affichées sont effacées. Le séisme assigné (tout séisme, si le lien n’en nomme aucun) est désigné par un numéro et l’écran Ondes ne le rejoue pas."
   }
 }

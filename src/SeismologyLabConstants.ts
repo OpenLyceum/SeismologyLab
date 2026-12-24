@@ -35,6 +35,9 @@ export const RIGHT_COLUMN = {
 /** Most zoomed-in seismogram window, as a power of two of the full record. */
 export const MAX_ZOOM_LEVEL = 5;
 
+/** Tallest seismogram drawing, as a power of two of the height at which the largest wave fills the row. */
+export const MAX_TRACE_GAIN_LEVEL = 4;
+
 // ── Physics / model defaults ──────────────────────────────────────────────────
 
 export const EARTH_RADIUS_KM = 6371;
@@ -49,6 +52,12 @@ export const CHECK_GOOD_KM = { regional: 25, global: 300 } as const;
 export const CHECK_FAIR_KM = { regional: 75, global: 800 } as const;
 /** Circles needed before the location can be checked. */
 export const REQUIRED_CIRCLES = 3;
+/**
+ * The circles are ambiguous when a second point fits them nearly as well as the best one: its
+ * rms residual is larger by less than this fraction of the mean station distance. Regionally
+ * that is about 2 s of S–P (or the effect of a deep source), globally about 20 s.
+ */
+export const AMBIGUOUS_RESIDUAL_FRACTION = { regional: 0.12, global: 0.03 } as const;
 /** S must stay at least this far after P (s). */
 export const MIN_PICK_SEPARATION_SECONDS = 0.1;
 /**
@@ -81,6 +90,7 @@ SeismologyLabNamespace.register("SeismologyLabConstants", {
   STACK,
   RIGHT_COLUMN,
   MAX_ZOOM_LEVEL,
+  MAX_TRACE_GAIN_LEVEL,
   EARTH_RADIUS_KM,
   KM_PER_DEGREE,
   REGIONAL_VP_KM_S,
@@ -90,6 +100,7 @@ SeismologyLabNamespace.register("SeismologyLabConstants", {
   CHECK_GOOD_KM,
   CHECK_FAIR_KM,
   REQUIRED_CIRCLES,
+  AMBIGUOUS_RESIDUAL_FRACTION,
   MIN_PICK_SEPARATION_SECONDS,
   PICK_KEYBOARD_STEP_SECONDS,
   WAVES_PLAYBACK_RATE,

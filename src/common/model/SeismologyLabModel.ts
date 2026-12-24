@@ -3,8 +3,10 @@ import { BooleanProperty, DerivedProperty, NumberProperty, Property, type TReadO
 import { Range } from "scenerystack/dot";
 import type { Tandem } from "scenerystack/tandem";
 import {
+  AMBIGUOUS_RESIDUAL_FRACTION,
   CHECK_FAIR_KM,
   CHECK_GOOD_KM,
+  MAX_TRACE_GAIN_LEVEL,
   REGIONAL_VP_KM_S,
   REGIONAL_VS_KM_S,
   REQUIRED_CIRCLES,
@@ -41,13 +43,18 @@ export class SeismologyLabModel {
   public readonly revealedProperty = new BooleanProperty(false);
   private readonly fitProperty = new Property<BestFit>(null);
   public readonly bestFitProperty: TReadOnlyProperty<BestFit> = this.fitProperty;
+  private readonly ambiguousProperty = new BooleanProperty(false);
+  /** True when the circles nearly meet at two points and an unused station could settle which is right. */
+  public readonly needsAnotherStationProperty: TReadOnlyProperty<boolean> = this.ambiguousProperty;
   public readonly misfitKmProperty: TReadOnlyProperty<number | null>;
   public readonly checkResultProperty = new Property<CheckResult>("none");
   public readonly timeWindowProperty = new Property(new Range(0, 1));
+  /** Seismogram drawing height, as a power of two; taller traces show a small P onset. */
+  public readonly traceGainLevelProperty = new NumberProperty(0, { range: new Range(0, MAX_TRACE_GAIN_LEVEL) });
   public readonly curve = new TravelTimeCurve(TRAVEL_TIME_TABLE);
   private readonly circleCountProperty = new NumberProperty(0);
-  /** Stations whose distance circle is drawn (picked, valid and visible). */
-  public readonly drawnCircleCountProperty: TReadOnlyProperty<number> = this.circleCountProperty;
+  /** Stations whose distance circle is drawn now: none while the circles are hidden. */
+  public readonly drawnCircleCountProperty: TReadOnlyProperty<number>;
   public readonly canCheckProperty: TReadOnlyProperty<boolean>;
   private readonly disposeLinks: () => void;
   private unlinkRecords: (() => void) | undefined;
@@ -84,9 +91,14 @@ export class SeismologyLabModel {
       guess ? greatCircleKm(guess, [event.lon, event.lat]) : null,
     );
     const canCheckProperty = new DerivedProperty(
-      [this.guessProperty, this.circleCountProperty, this.showCirclesProperty],
-      (guess, count, showCircles) => guess !== null && count >= REQUIRED_CIRCLES && showCircles,
+      [this.guessProperty, this.circleCountProperty],
+      (guess, count) => guess !== null && count >= REQUIRED_CIRCLES,
     );
+    const drawnCircleCountProperty = new DerivedProperty(
+      [this.circleCountProperty, this.showCirclesProperty],
+      (count, showCircles) => (showCircles ? count : 0),
+    );
+    this.drawnCircleCountProperty = drawnCircleCountProperty;
     this.misfitKmProperty = misfitKmProperty;
     this.canCheckProperty = canCheckProperty;
 
@@ -94,12 +106,11 @@ export class SeismologyLabModel {
     const rebuild = (event: SeismicEventSummary) => this.selectEvent(event);
     this.eventProperty.link(rebuild);
     this.guessProperty.lazyLink(invalidate);
-    this.showCirclesProperty.lazyLink(invalidate);
     this.disposeLinks = () => {
       this.eventProperty.unlink(rebuild);
       this.guessProperty.unlink(invalidate);
-      this.showCirclesProperty.unlink(invalidate);
       canCheckProperty.dispose();
+      drawnCircleCountProperty.dispose();
       misfitKmProperty.dispose();
     };
   }
@@ -148,9 +159,11 @@ export class SeismologyLabModel {
     const old = this.recordsProperty.value;
     this.guessProperty.reset();
     this.revealedProperty.reset();
+    this.traceGainLevelProperty.reset();
     if (!event) {
       this.recordsProperty.value = [];
       this.fitProperty.value = null;
+      this.ambiguousProperty.value = false;
       this.circleCountProperty.value = 0;
       for (const record of old) {
         record.dispose();
@@ -177,7 +190,12 @@ export class SeismologyLabModel {
       this.circleCountProperty.value = records.filter(
         (record) => record.circleVisibleProperty.value && record.distanceKmProperty.value !== null,
       ).length;
-      this.fitProperty.value = locateEpicenter(observations);
+      const fit = locateEpicenter(observations, {
+        separationKm: CHECK_GOOD_KM[this.kind],
+        residualFraction: AMBIGUOUS_RESIDUAL_FRACTION[this.kind],
+      });
+      this.fitProperty.value = fit;
+      this.ambiguousProperty.value = Boolean(fit?.alternative) && observations.length < records.length;
       this.checkResultProperty.reset();
     };
     const dependencies = records.flatMap((record) => [record.distanceKmProperty, record.circleVisibleProperty]);
@@ -204,6 +222,11 @@ export class SeismologyLabModel {
     this.revealedProperty.value = true;
   }
 
+  /** Takes a revealed answer off the screen again. */
+  public hideAnswer(): void {
+    this.revealedProperty.value = false;
+  }
+
   public reset(): void {
     this.eventProperty.reset();
     this.vpProperty.reset();
@@ -213,6 +236,7 @@ export class SeismologyLabModel {
     this.guessProperty.reset();
     this.revealedProperty.reset();
     this.checkResultProperty.reset();
+    this.traceGainLevelProperty.reset();
     this.timeWindowProperty.value = this.fullTimeWindow;
     for (const record of this.recordsProperty.value) {
       record.reset();
@@ -236,8 +260,10 @@ export class SeismologyLabModel {
       this.guessProperty,
       this.revealedProperty,
       this.fitProperty,
+      this.ambiguousProperty,
       this.checkResultProperty,
       this.timeWindowProperty,
+      this.traceGainLevelProperty,
       this.circleCountProperty,
       this.loadingProperty,
       this.loadFailedProperty,

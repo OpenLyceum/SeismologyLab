@@ -51,7 +51,7 @@ export class TravelTimeChartNode extends Node {
     const pPlot = new LinePlot(transform, [], { stroke: SeismologyLabColors.pWaveColorProperty, lineWidth: 2 });
     const sPlot = new LinePlot(transform, [], { stroke: SeismologyLabColors.sWaveColorProperty, lineWidth: 2 });
     const sMinusPPlot = new LinePlot(transform, [], {
-      stroke: SeismologyLabColors.accentColorProperty,
+      stroke: SeismologyLabColors.sMinusPCurveColorProperty,
       lineWidth: 2,
       lineDash: [6, 3],
     });
@@ -61,7 +61,7 @@ export class TravelTimeChartNode extends Node {
     ) => new Text(string, { font: SMALL_FONT, fill, maxWidth: 40 });
     const pLabel = curveLabel(strings.pCurveStringProperty, SeismologyLabColors.pWaveColorProperty);
     const sLabel = curveLabel(strings.sCurveStringProperty, SeismologyLabColors.sWaveColorProperty);
-    const sMinusPLabel = curveLabel(strings.sMinusPCurveStringProperty, SeismologyLabColors.accentColorProperty);
+    const sMinusPLabel = curveLabel(strings.sMinusPCurveStringProperty, SeismologyLabColors.sMinusPCurveColorProperty);
     const stationLines = new Node();
 
     const plotLayer = new Node({

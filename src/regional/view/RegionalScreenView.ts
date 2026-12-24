@@ -32,7 +32,7 @@ export class RegionalScreenView extends ScreenView {
     const waveSpeedPanel = new WaveSpeedPanel(model.shared, RIGHT_COLUMN.WIDTH);
     buildLabScreen(this, model.shared, {
       mapHeight: RIGHT_COLUMN.MAP_HEIGHT_REGIONAL,
-      allowRevealProperty: preferences.allowRevealProperty,
+      answerPolicy: preferences.answerPolicy,
       belowMap: waveSpeedPanel,
       belowMapControls: waveSpeedPanel.controls,
     });

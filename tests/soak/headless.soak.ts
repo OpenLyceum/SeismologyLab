@@ -23,7 +23,7 @@ describeHeadlessSoak({
   screens: () => {
     const preferences = new SeismologyLabPreferencesModel();
     return [
-      new WavesScreen({ name: new StringProperty("Waves"), tandem: Tandem.OPT_OUT }),
+      new WavesScreen(preferences, { name: new StringProperty("Waves"), tandem: Tandem.OPT_OUT }),
       new RegionalScreen(preferences, { name: new StringProperty("Regional"), tandem: Tandem.OPT_OUT }),
       new GlobalScreen(preferences, { name: new StringProperty("Global"), tandem: Tandem.OPT_OUT }),
     ];

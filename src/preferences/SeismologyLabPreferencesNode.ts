@@ -5,7 +5,7 @@
  * to SeismologyLabPreferencesModel Properties (whose initial values come from
  * seismologyLabQueryParameters).
  */
-import { Text, VBox } from "scenerystack/scenery";
+import { RichText, Text, VBox } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { Checkbox } from "scenerystack/sun";
 import type { Tandem } from "scenerystack/tandem";
@@ -41,10 +41,18 @@ export class SeismologyLabPreferencesNode extends VBox {
       },
     );
 
+    const allowRevealNote = new RichText(prefStrings.allowRevealNoteStringProperty, {
+      font: new PhetFont(12),
+      fill: SeismologyLabColors.controlSurfaceTextColorProperty,
+      lineWrap: 500,
+      tagName: "p",
+      innerContent: prefStrings.allowRevealNoteStringProperty,
+    });
+
     super({
       align: "left",
       spacing: 12,
-      children: [header, allowRevealCheckbox],
+      children: [header, allowRevealCheckbox, allowRevealNote],
     });
   }
 }
