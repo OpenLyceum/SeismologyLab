@@ -1,4 +1,9 @@
-/** Generate the offline seismograms, IASP91 tables and maps. */
+/**
+ * Generate the offline seismograms, IASP91 tables and maps.
+ *
+ * `npm run build-data` rebuilds everything. `npm run build-data -- <key> …` refetches only the
+ * named events and keeps the committed catalog rows and waveforms of the others.
+ */
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { registerHooks } from "node:module";
 import type {
@@ -22,6 +27,8 @@ const { fetchLand, encodeLand } = await import("./data/land.js");
 const { numberArray, writeGeneratedModule } = await import("./data/emit.js");
 const { travelTimes } = await import("./data/taup.js");
 
+const ONLY_KEYS = process.argv.slice(2);
+
 const GENERATED = "src/common/data/generated";
 /** The catalog, travel times and land are bundled into the main chunk; keep them small. */
 const BUNDLED_LIMIT_BYTES = 600_000;
@@ -34,6 +41,16 @@ function summarize({ stations, ...event }: SeismicEventData): SeismicEventSummar
 
 function waveforms({ stations }: SeismicEventData): StationWaveforms[] {
   return stations.map(({ vertical, horizontal }) => ({ vertical, horizontal }));
+}
+
+/** An event as currently committed, for a partial rebuild. */
+async function committedEvent(key: string): Promise<SeismicEventData> {
+  const { catalogEvents, loadEvent } = await import("../src/common/data/eventLibrary.js");
+  const summary = catalogEvents().find((candidate) => candidate.key === key);
+  if (!summary) {
+    throw new Error(`${key} is not in the committed catalog; include it in the rebuild`);
+  }
+  return loadEvent(summary);
 }
 
 async function build(): Promise<void> {
@@ -64,12 +81,21 @@ async function build(): Promise<void> {
     window: pair(window),
     band: pair(band),
   });
+  const configured = [...config.regional, ...config.global].map(({ key }) => key);
+  const unknown = ONLY_KEYS.filter((key) => !configured.includes(key));
+  if (unknown.length > 0) {
+    throw new Error(`No such event in events.json: ${unknown.join(", ")}`);
+  }
+  const rebuildOrKeep = (spec: EventSpec, kind: "regional" | "global") =>
+    ONLY_KEYS.length === 0 || ONLY_KEYS.includes(spec.key)
+      ? buildEvent(spec, kind, regional)
+      : committedEvent(spec.key);
   const regionalSpecs: EventSpec[] = config.regional.map((spec) => ({ ...common(spec), distKm: pair(spec.distKm) }));
   const globalSpecs: EventSpec[] = config.global.map((spec) => ({ ...common(spec), distDeg: pair(spec.distDeg) }));
   const [events, rows] = await Promise.all([
     Promise.all([
-      ...regionalSpecs.map((spec) => buildEvent(spec, "regional", regional)),
-      ...globalSpecs.map((spec) => buildEvent(spec, "global", regional)),
+      ...regionalSpecs.map((spec) => rebuildOrKeep(spec, "regional")),
+      ...globalSpecs.map((spec) => rebuildOrKeep(spec, "global")),
     ]),
     Promise.all(depthsKm.map((depth) => travelTimes(depth, distancesDeg))),
   ]);

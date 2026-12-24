@@ -64,10 +64,28 @@ type Candidate = {
 type TimedCandidate = Candidate & { p: number; s: number };
 type ProcessedTrace = { channel: string; start: number; rate: number; values: Float64Array };
 type Selected = TimedCandidate & { z: ProcessedTrace; horizontal: ProcessedTrace };
-type Screening = { tried: number; continuous: number; unclipped: number; snr: number; horizontal: number };
+type Screening = {
+  tried: number;
+  continuous: number;
+  unclipped: number;
+  pSnr: number;
+  snr: number;
+  horizontal: number;
+};
 
 const KM_PER_DEGREE = 111.195;
 const PAD_SECONDS = 60;
+/** Least ratio of signal around the predicted S to pre-event noise. */
+const MIN_S_SNR = 3;
+/**
+ * The record must already be moving in this window around the predicted P (s). Long-period
+ * global P waves stand out less above the noise than regional ones. `tests/eventData.test.ts`
+ * holds the bundled records to the same limits.
+ */
+const P_SCREEN = {
+  regional: { from: -1, to: 4, minSnr: 3 },
+  global: { from: -5, to: 20, minSnr: 2 },
+} as const;
 
 function azimuth(event: CatalogEvent, station: StationMeta): number {
   const radians = Math.PI / 180;
@@ -195,6 +213,7 @@ async function testCandidate(
   start: number,
   end: number,
   spec: EventSpec,
+  kind: ScreenKind,
   screening: Screening,
 ): Promise<Selected | null> {
   screening.tried++;
@@ -204,8 +223,13 @@ async function testCandidate(
   }
   const { p, s } = candidate;
   const noise = rms(z, p - 30, p - 5);
-  const signal = rms(z, s - 5, s + 15);
-  if (!(noise > 0 && signal / noise >= 3)) {
+  // A record that starts moving only at S has no P to pick (a faulty channel or clock).
+  const { from, to, minSnr } = P_SCREEN[kind];
+  if (!(noise > 0 && rms(z, p + from, p + to) / noise >= minSnr)) {
+    return null;
+  }
+  screening.pSnr++;
+  if (!(rms(z, s - 5, s + 15) / noise >= MIN_S_SNR)) {
     return null;
   }
   screening.snr++;
@@ -230,12 +254,13 @@ function angularSeparation(a: number, b: number): number {
 async function select(
   candidates: TimedCandidate[],
   spec: EventSpec,
+  kind: ScreenKind,
   origin: number,
   start: number,
   end: number,
 ): Promise<Selected[]> {
   const selected: Selected[] = [];
-  const screening: Screening = { tried: 0, continuous: 0, unclipped: 0, snr: 0, horizontal: 0 };
+  const screening: Screening = { tried: 0, continuous: 0, unclipped: 0, pSnr: 0, snr: 0, horizontal: 0 };
   const keys = [...new Set(candidates.map(stationKey))];
   while (selected.length < spec.stations && keys.length > 0) {
     const score = (candidate: TimedCandidate) =>
@@ -261,7 +286,7 @@ async function select(
     const options = candidates.filter((candidate) => stationKey(candidate) === key);
     let fallback: Selected | null = null;
     for (const candidate of options) {
-      const result = await testCandidate(candidate, origin, start, end, spec, screening);
+      const result = await testCandidate(candidate, origin, start, end, spec, kind, screening);
       if (result && result.horizontal !== result.z) {
         fallback = result;
         break;
@@ -274,7 +299,7 @@ async function select(
   }
   const quadrants = new Set(selected.map((candidate) => Math.floor(candidate.azimuth / 90))).size;
   console.log(
-    `${spec.key}: waveform options tested ${screening.tried}, continuous ${screening.continuous}, unclipped ${screening.unclipped}, SNR ≥ 3 ${screening.snr}, usable horizontal ${screening.horizontal}; selected ${selected.length} across ${quadrants} quadrants`,
+    `${spec.key}: waveform options tested ${screening.tried}, continuous ${screening.continuous}, unclipped ${screening.unclipped}, P SNR ≥ ${P_SCREEN[kind].minSnr} ${screening.pSnr}, S SNR ≥ ${MIN_S_SNR} ${screening.snr}, usable horizontal ${screening.horizontal}; selected ${selected.length} across ${quadrants} quadrants`,
   );
   if (selected.length < 4 || quadrants < 2) {
     throw new Error(
@@ -348,7 +373,7 @@ export async function buildEvent(spec: EventSpec, kind: ScreenKind, land: LonLat
     kind === "regional"
       ? spec.window[0]
       : Math.floor(Math.min(...timed.map((candidate) => candidate.p)) + spec.window[0]);
-  const selected = await select(timed, spec, Date.parse(timeIso), provisionalStart, spec.window[1]);
+  const selected = await select(timed, spec, kind, Date.parse(timeIso), provisionalStart, spec.window[1]);
   const ordered = selected.sort((a, b) => a.distanceKm - b.distanceKm);
   const start = kind === "regional" ? spec.window[0] : Math.floor((ordered[0]?.p ?? 0) + spec.window[0]);
   const end =
